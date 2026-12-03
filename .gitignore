@@ -1,0 +1,79 @@
+# ==========================================
+# Paper 7: Internal Cavitation & Aerobreakup
+# Scientific Computing / HPC .gitignore
+# ==========================================
+
+# Simulation outputs & large binary datasets
+*.h5
+*.hdf5
+*.vtk
+*.vtu
+*.vtr
+*.vti
+*.pvd
+*.xmf
+*.xdmf
+*.silo
+*.cgns
+*.dat
+*.plt
+*.szplt
+*.bin
+*.raw
+*.nc
+*.npz
+*.npy
+*.mat
+restart_data/
+D/
+p_all/
+silo_hdf5/
+outputs/
+results_raw/
+scratch/
+
+# HPC scheduler logs & temporary run artifacts
+slurm-*.out
+slurm-*.err
+*.o[0-9]*
+*.e[0-9]*
+core.*
+
+# Compiled code & build directories (Fortran / C / C++)
+build/
+*.o
+*.mod
+*.smod
+*.a
+*.so
+*.dll
+*.exe
+*.out
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# Python environments & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+
+# Typst compiled preview PDFs (keep source .typ and .bib tracked)
+manuscript/*.pdf
+manuscript/build/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
