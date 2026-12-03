@@ -42,6 +42,8 @@ if command -v module >/dev/null 2>&1; then
         module load gnu/13
         module load openmpi 2>/dev/null || true
         module load cmake 2>/dev/null || true
+        chmod +x "${REPO_ROOT}/hpc/fc_portable.sh"
+        export FC="${REPO_ROOT}/hpc/fc_portable.sh"
     fi
     module list || true
 fi

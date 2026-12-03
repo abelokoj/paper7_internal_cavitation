@@ -34,6 +34,8 @@ if command -v module >/dev/null 2>&1; then
     module load openmpi 2>/dev/null || true
     module load cmake 2>/dev/null || true
 fi
+chmod +x "${REPO_ROOT}/hpc/fc_portable.sh"
+export FC="${REPO_ROOT}/hpc/fc_portable.sh"
 
 echo "=== Paper 7 FSU RCC CPU Run: ${RUN_NAME} ==="
 echo "Account/Partition: ${SLURM_JOB_ACCOUNT:-genacc_q} / ${SLURM_JOB_PARTITION:-genacc_q}"
