@@ -39,11 +39,7 @@ if command -v module >/dev/null 2>&1; then
     module list || true
 fi
 
-# 3. Validate all Paper 7 case decks against MFC's official CaseValidator
-echo "[Paper 7 Setup] Validating all Paper 7 case decks..."
-python3 "${REPO_ROOT}/cases/validate_all_cases.py"
-
-# 4. Build MFC 5.0 (pre_process, simulation, post_process)
+# 3. Build MFC 5.0 FIRST (bootstraps external/MFC/build/venv with rich/fypp/mako)
 cd "${MFC_DIR}"
 NJOBS="${SLURM_CPUS_PER_TASK:-8}"
 if [[ "${TARGET}" == "gpu" ]]; then
@@ -52,6 +48,15 @@ if [[ "${TARGET}" == "gpu" ]]; then
 else
     echo "[Paper 7 Setup] Building MFC 5.0 for CPU MPI (-j ${NJOBS})..."
     ./mfc.sh build -t pre_process simulation post_process -j "${NJOBS}"
+fi
+
+# 4. Validate all Paper 7 case decks using MFC's bootstrapped venv Python
+echo "[Paper 7 Setup] Validating all Paper 7 case decks..."
+MFC_PY="${MFC_DIR}/build/venv/bin/python3"
+if [[ -x "${MFC_PY}" ]]; then
+    "${MFC_PY}" "${REPO_ROOT}/cases/validate_all_cases.py"
+else
+    python3 "${REPO_ROOT}/cases/validate_all_cases.py" || echo "[WARN] Skipping system-python validation (install 'rich' or use MFC venv)."
 fi
 
 echo "[Paper 7 Setup] Build complete!"
