@@ -47,8 +47,18 @@ if command -v module >/dev/null 2>&1; then
 fi
 
 # 3. Build MFC 5.0 FIRST (bootstraps external/MFC/build/venv with rich/fypp/mako)
+#    Force CMake to use MFC's own HDF5 install rather than FSU RCC's openmpi/4.1.6
+#    system HDF5 (whose imported CMake target references non-existent /usr/lib64/include).
 cd "${MFC_DIR}"
 NJOBS="${SLURM_CPUS_PER_TASK:-8}"
+if [[ ! -d "${MFC_DIR}/build/install/hdf5" ]]; then
+    echo "[Paper 7 Setup] Building MFC bundled HDF5 dependency first..."
+    ./mfc.sh build -t hdf5 -j "${NJOBS}"
+fi
+export HDF5_ROOT="${MFC_DIR}/build/install/hdf5"
+export HDF5_DIR="${MFC_DIR}/build/install/hdf5/cmake"
+export HDF5_NO_SYSTEM_PATHS=ON
+
 if [[ "${TARGET}" == "gpu" ]]; then
     echo "[Paper 7 Setup] Building MFC 5.0 with OpenACC GPU support (-j ${NJOBS})..."
     ./mfc.sh build -t pre_process simulation post_process --gpu -j "${NJOBS}"

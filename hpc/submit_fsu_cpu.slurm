@@ -38,6 +38,10 @@ echo "Case: ${CASE_SCRIPT} ${CASE_ARGS}"
 echo "Workdir: ${RUN_ROOT}"
 echo "MPI Ranks: ${SLURM_NTASKS:-1}"
 
+export HDF5_ROOT="${MFC_DIR}/build/install/hdf5"
+export HDF5_DIR="${MFC_DIR}/build/install/hdf5/cmake"
+export HDF5_NO_SYSTEM_PATHS=ON
+
 cd "${MFC_DIR}"
 ./mfc.sh run "${REPO_ROOT}/${CASE_SCRIPT}" \
     -t pre_process simulation post_process \
