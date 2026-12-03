@@ -23,15 +23,22 @@ if [[ ! -f "${MFC_DIR}/mfc.sh" ]]; then
 fi
 
 # 2. Load FSU RCC hierarchical Lmod modules
+#    - webproxy: required on FSU RCC compute nodes for outbound PyPI/CMake downloads
+#    - python-uv: uses FSU RCC's pre-installed uv (so MFC skips installing uv itself)
+if command -v conda >/dev/null 2>&1; then
+    conda deactivate 2>/dev/null || true
+fi
 if command -v module >/dev/null 2>&1; then
     module purge || true
+    module load webproxy 2>/dev/null || true
+    module load python-uv 2>/dev/null || true
     if [[ "${TARGET}" == "gpu" ]]; then
-        echo "[Paper 7 Setup] Loading nvhpc/26.5 (+ cuda/12.9 if needed) for GPU build..."
+        echo "[Paper 7 Setup] Loading nvhpc/26.5 (+ openmpi, webproxy, python-uv) for GPU build..."
         module load nvhpc/26.5
         module load openmpi 2>/dev/null || true
         module load cmake 2>/dev/null || true
     else
-        echo "[Paper 7 Setup] Loading gnu/13 (+ openmpi) for CPU build..."
+        echo "[Paper 7 Setup] Loading gnu/13 (+ openmpi, webproxy, python-uv) for CPU build..."
         module load gnu/13
         module load openmpi 2>/dev/null || true
         module load cmake 2>/dev/null || true
