@@ -60,11 +60,17 @@ export HDF5_ROOT="${MFC_DIR}/build/install/hdf5"
 export HDF5_DIR="${MFC_DIR}/build/install/hdf5/cmake"
 export HDF5_NO_SYSTEM_PATHS=ON
 export FFTW_ROOT="${MFC_DIR}/build/install/fftw"
+export FFLAGS="-I${MFC_DIR}/build/install/fftw/include ${FFLAGS:-}"
 export CPATH="${MFC_DIR}/build/install/fftw/include:${CPATH:-}"
 
-# Clear any stale post_process configure cache if it is not yet installed
+# Clear any stale post_process staging dir (MFC stages under build/staging/<slug>/)
 if ! find "${MFC_DIR}/build/install" -maxdepth 4 -type f -name post_process 2>/dev/null | grep -q .; then
-    rm -rf "${MFC_DIR}/build/build/"*/post_process 2>/dev/null || true
+    for d in "${MFC_DIR}/build/staging/"*; do
+        if [[ -d "${d}/fypp/post_process" ]]; then
+            echo "[Paper 7 Setup] Clearing stale post_process staging dir: ${d}"
+            rm -rf "${d}"
+        fi
+    done
 fi
 
 if [[ "${TARGET}" == "gpu" ]]; then

@@ -42,6 +42,7 @@ export HDF5_ROOT="${MFC_DIR}/build/install/hdf5"
 export HDF5_DIR="${MFC_DIR}/build/install/hdf5/cmake"
 export HDF5_NO_SYSTEM_PATHS=ON
 export FFTW_ROOT="${MFC_DIR}/build/install/fftw"
+export FFLAGS="-I${MFC_DIR}/build/install/fftw/include ${FFLAGS:-}"
 export CPATH="${MFC_DIR}/build/install/fftw/include:${CPATH:-}"
 
 cd "${MFC_DIR}"
