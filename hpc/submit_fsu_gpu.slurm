@@ -52,13 +52,23 @@ if [[ -d "${MFC_DIR}/build/install/fftw/include" ]]; then
     export CPATH="${MFC_DIR}/build/install/fftw/include:${CPATH:-}"
 fi
 
+# Generate self-contained case.json inside RUN_ROOT so MFC writes all outputs there
+MFC_PY="${MFC_DIR}/build/venv/bin/python3"
+if [[ ! -x "${MFC_PY}" ]]; then
+    MFC_PY="python3"
+fi
+"${MFC_PY}" "${REPO_ROOT}/${CASE_SCRIPT}" ${CASE_ARGS} > "${RUN_ROOT}/case.json"
+
+NNODES="${SLURM_NNODES:-1}"
+NTASKS="${SLURM_NTASKS:-1}"
+TPN="$(( NTASKS / NNODES ))"
+
 cd "${MFC_DIR}"
-./mfc.sh run "${REPO_ROOT}/${CASE_SCRIPT}" \
+./mfc.sh run "${RUN_ROOT}/case.json" \
+    --no-build \
     -t pre_process simulation post_process \
-    -n "${SLURM_NTASKS:-1}" \
-    --gpu \
-    --case-optimization \
-    --work-dir "${RUN_ROOT}" \
-    -- ${CASE_ARGS}
+    -N "${NNODES}" \
+    -n "${TPN}" \
+    --gpu
 
 echo "=== Finished ${RUN_NAME} at $(date) ==="

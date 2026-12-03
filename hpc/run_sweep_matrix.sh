@@ -17,6 +17,7 @@ BACKEND="${2:-cpu}"
 DRY_RUN="${3:-}"
 
 SLURM_SCRIPT="hpc/submit_fsu_${BACKEND}.slurm"
+mkdir -p logs
 
 submit_job() {
     local name="$1"
