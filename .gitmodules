@@ -1,0 +1,3 @@
+[submodule "external/MFC"]
+	path = external/MFC
+	url = https://github.com/MFlowCode/MFC.git

@@ -69,6 +69,12 @@ env/
 manuscript/*.pdf
 manuscript/build/
 
+# Copyrighted reference PDFs and saved browser pages (keep local, do not push to GitHub)
+docs/*.pdf
+docs/**/*.pdf
+docs/*.html
+docs/*_files/
+
 # OS & editor files
 .DS_Store
 Thumbs.db
