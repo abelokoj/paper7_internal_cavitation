@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Batch SLURM Launcher for Paper 7 Validation & Parametric Campaigns
+# Batch SLURM Launcher for Paper 7 Validation & Parametric Campaigns (FSU RCC)
+#
 # Usage:
-#   bash hpc/run_sweep_matrix.sh phase1 cpu --dry-run
-#   bash hpc/run_sweep_matrix.sh phase2_sweepa gpu
-#   bash hpc/run_sweep_matrix.sh phase2_hero3d gpu
+#   bash hpc/run_sweep_matrix.sh smoke cpu --dry-run      # 10-min quicktest check
+#   bash hpc/run_sweep_matrix.sh phase1 cpu --dry-run     # Phase 1 V&V (genacc_q / backfill2)
+#   bash hpc/run_sweep_matrix.sh phase2_sweepa cpu        # Sweep A on genacc_q
+#   bash hpc/run_sweep_matrix.sh phase2_sweepa gpu        # Sweep A on backfill2 GPUs (4h)
+#   bash hpc/run_sweep_matrix.sh phase2_sweepc cpu        # Sweep C (oblate/prolate)
+#   bash hpc/run_sweep_matrix.sh phase2_hero3d cpu        # 3D Hero DNS (genacc_q, 4 nodes)
 # ==============================================================================
 set -euo pipefail
 
-PHASE="${1:-phase1}"
+PHASE="${1:-smoke}"
 BACKEND="${2:-cpu}"
 DRY_RUN="${3:-}"
 
@@ -18,7 +22,9 @@ submit_job() {
     local name="$1"
     local script="$2"
     local args="$3"
-    local cmd=(sbatch --job-name="${name}" --export="ALL,CASE_SCRIPT=${script},CASE_ARGS=${args},RUN_NAME=${name}" "${SLURM_SCRIPT}")
+    shift 3
+    local extra_sbatch=("$@")
+    local cmd=(sbatch "${extra_sbatch[@]}" --job-name="${name}" --export="ALL,CASE_SCRIPT=${script},CASE_ARGS=${args},RUN_NAME=${name}" "${SLURM_SCRIPT}")
     if [[ "${DRY_RUN}" == "--dry-run" ]]; then
         echo "[DRY-RUN] ${cmd[*]}"
     else
@@ -28,38 +34,51 @@ submit_job() {
 }
 
 case "${PHASE}" in
+    smoke)
+        # Fast 2-5 min smoke test on FSU quicktest (8 cores, 10 min)
+        submit_job "p7_smoke_v1a" \
+            "cases/stage1_validation/v1a_sembian_damianos_2d.py" \
+            "--mach 2.4 --gvf 1e-3 --cells-per-d 100 --tend-us 45 --mode 2fluid" \
+            -A quicktest -p quicktest -N 1 --ntasks-per-node=8 -t 00:10:00 --mem=16G
+        ;;
+
     phase1)
-        # V1-A: Sembian (2016) & Damianos (2026) Stage I M=2.4 GVF sweep (2D cylinder)
+        # V1-A: Sembian (2016) & Damianos (2026) Stage I M=2.4 GVF sweep (fast -> backfill2)
         for gvf in 1e-6 1e-5 1e-4 1e-3 1e-2; do
             submit_job "v1a_M24_gvf${gvf}" \
                 "cases/stage1_validation/v1a_sembian_damianos_2d.py" \
-                "--mach 2.4 --gvf ${gvf} --cells-per-d 200 --mode 2fluid"
+                "--mach 2.4 --gvf ${gvf} --cells-per-d 200 --mode 2fluid" \
+                -A backfill2 -p backfill2 -N 1 --ntasks-per-node=32 -t 01:00:00 --mem=48G
         done
         # V1-A sub-cavitation threshold M=1.75 (Sembian 2016)
         submit_job "v1a_M175_gvf1e-6" \
             "cases/stage1_validation/v1a_sembian_damianos_2d.py" \
-            "--mach 1.75 --gvf 1e-6 --cells-per-d 200 --mode 2fluid"
+            "--mach 1.75 --gvf 1e-6 --cells-per-d 200 --mode 2fluid" \
+            -A backfill2 -p backfill2 -N 1 --ntasks-per-node=32 -t 01:00:00 --mem=48G
 
         # V1-B: Valeras (2026) spherical vs. oblate droplet (D_eq = 4 mm, M = 4.0)
         submit_job "v1b_M40_sphere" \
             "cases/stage1_validation/v1b_valeras_axisym_droplet.py" \
-            "--mach 4.0 --d-mm 4.0 --aspect-ratio 1.0 --gvf 1e-6 --cells-per-d 200"
+            "--mach 4.0 --d-mm 4.0 --aspect-ratio 1.0 --gvf 1e-6 --cells-per-d 200" \
+            -A backfill2 -p backfill2 -N 1 --ntasks-per-node=32 -t 01:00:00 --mem=48G
         submit_job "v1b_M40_oblate" \
             "cases/stage1_validation/v1b_valeras_axisym_droplet.py" \
-            "--mach 4.0 --d-mm 4.0 --aspect-ratio 0.82 --gvf 1e-6 --cells-per-d 200"
+            "--mach 4.0 --d-mm 4.0 --aspect-ratio 0.82 --gvf 1e-6 --cells-per-d 200" \
+            -A backfill2 -p backfill2 -N 1 --ntasks-per-node=32 -t 01:00:00 --mem=48G
 
-        # V2-A: Meng & Colonius (2015, 2018) clean-droplet Stage II baseline
+        # V2-A: Meng & Colonius (2015, 2018) clean-droplet Stage II baseline (genacc_q)
         for mach in 1.47 2.4; do
             submit_job "v2a_M${mach}_clean" \
                 "cases/stage2_validation/v2a_meng_young_aerobreakup.py" \
                 "--mach ${mach} --geom axisym --tau-end 1.5 --cells-per-d 150 --thinc"
         done
 
-        # Grid convergence audit (100, 200, 400 cells/D)
+        # Grid convergence audit (100, 200, 400 cells/D on genacc_q)
         for res in 100 200 400; do
             submit_job "vgrid_M24_D${res}" \
                 "cases/coupled_stage1_2/coupled_2d_axisym.py" \
-                "--mach 2.4 --gvf 1e-4 --mode 3fluid_ptg --tau-end 1.5 --cells-per-d ${res}"
+                "--mach 2.4 --gvf 1e-4 --mode 3fluid_ptg --tau-end 1.5 --cells-per-d ${res}" \
+                -t 24:00:00
         done
         ;;
 
@@ -86,20 +105,27 @@ case "${PHASE}" in
         ;;
 
     phase2_hero3d)
-        # Hero 3D GPU DNS cases (clean vs. low-GVF cavitation vs. high-GVF attenuated)
+        # Hero 3D DNS cases (on genacc_q CPU: 4 nodes x 32 = 128 cores, 72h; start at coarse/medium)
+        extra_3d=()
+        if [[ "${BACKEND}" == "cpu" ]]; then
+            extra_3d=(-A genacc_q -p genacc_q -N 4 --ntasks-per-node=32 -t 72:00:00 --mem=240G)
+        fi
         submit_job "hero3d_M24_clean" \
             "cases/coupled_stage1_2/coupled_3d_hero.py" \
-            "--mach 2.4 --gvf 1e-8 --mode 2fluid --model-eqns 2 --res-level medium --tau-end 2.0"
+            "--mach 2.4 --gvf 1e-8 --mode 2fluid --model-eqns 2 --res-level medium --tau-end 2.0" \
+            "${extra_3d[@]}"
         submit_job "hero3d_M24_gvf1e-5" \
             "cases/coupled_stage1_2/coupled_3d_hero.py" \
-            "--mach 2.4 --gvf 1e-5 --mode 3fluid_ptg --model-eqns 3 --res-level medium --tau-end 2.0"
+            "--mach 2.4 --gvf 1e-5 --mode 3fluid_ptg --model-eqns 3 --res-level medium --tau-end 2.0" \
+            "${extra_3d[@]}"
         submit_job "hero3d_M24_gvf1e-2" \
             "cases/coupled_stage1_2/coupled_3d_hero.py" \
-            "--mach 2.4 --gvf 1e-2 --mode 3fluid_ptg --model-eqns 3 --res-level medium --tau-end 2.0"
+            "--mach 2.4 --gvf 1e-2 --mode 3fluid_ptg --model-eqns 3 --res-level medium --tau-end 2.0" \
+            "${extra_3d[@]}"
         ;;
 
     *)
-        echo "Unknown phase '${PHASE}'. Use: phase1 | phase2_sweepa | phase2_sweepc | phase2_hero3d"
+        echo "Unknown phase '${PHASE}'. Use: smoke | phase1 | phase2_sweepa | phase2_sweepc | phase2_hero3d"
         exit 1
         ;;
 esac

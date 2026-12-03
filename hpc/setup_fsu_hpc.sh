@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # FSU RCC (Research Computing Center) Setup & Build Script for Paper 7 (MFC 5.0)
+# Tailored to FSU RCC Lmod modules (gnu/13, nvhpc/26.5, cuda/12.9).
+#
 # Usage:
-#   bash hpc/setup_fsu_hpc.sh cpu   # Build CPU MPI version (GCC + OpenMPI)
-#   bash hpc/setup_fsu_hpc.sh gpu   # Build NVIDIA GPU OpenACC version (NVHPC)
+#   bash hpc/setup_fsu_hpc.sh cpu   # Build CPU MPI version (gnu/13 + openmpi)
+#   bash hpc/setup_fsu_hpc.sh gpu   # Build NVIDIA GPU OpenACC version (nvhpc/26.5)
 # ==============================================================================
 set -euo pipefail
 
@@ -20,16 +22,21 @@ if [[ ! -f "${MFC_DIR}/mfc.sh" ]]; then
     git -C "${REPO_ROOT}" submodule update --init --recursive --depth 1 external/MFC
 fi
 
-# 2. Load FSU RCC modules (adjust module versions to match `module avail` on your node)
+# 2. Load FSU RCC hierarchical Lmod modules
 if command -v module >/dev/null 2>&1; then
     module purge || true
     if [[ "${TARGET}" == "gpu" ]]; then
-        echo "[Paper 7 Setup] Loading NVHPC / CUDA / MPI modules for GPU build..."
-        module load nvhpc 2>/dev/null || module load cuda openmpi 2>/dev/null || true
+        echo "[Paper 7 Setup] Loading nvhpc/26.5 (+ cuda/12.9 if needed) for GPU build..."
+        module load nvhpc/26.5
+        module load openmpi 2>/dev/null || true
+        module load cmake 2>/dev/null || true
     else
-        echo "[Paper 7 Setup] Loading GCC / OpenMPI / CMake / Python modules for CPU build..."
-        module load gnu openmpi cmake python 2>/dev/null || module load gcc openmpi cmake python 2>/dev/null || true
+        echo "[Paper 7 Setup] Loading gnu/13 (+ openmpi) for CPU build..."
+        module load gnu/13
+        module load openmpi 2>/dev/null || true
+        module load cmake 2>/dev/null || true
     fi
+    module list || true
 fi
 
 # 3. Validate all Paper 7 case decks against MFC's official CaseValidator
@@ -47,4 +54,6 @@ else
     ./mfc.sh build -t pre_process simulation post_process -j "${NJOBS}"
 fi
 
-echo "[Paper 7 Setup] Done! Submit jobs with: sbatch hpc/submit_fsu_${TARGET}.slurm"
+echo "[Paper 7 Setup] Build complete!"
+echo "  Quick smoke test: bash hpc/run_sweep_matrix.sh smoke cpu --dry-run"
+echo "  Phase 1 CPU runs: bash hpc/run_sweep_matrix.sh phase1 cpu"

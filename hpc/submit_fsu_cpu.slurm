@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=p7_cav_cpu
+#SBATCH --account=genacc_q
 #SBATCH --partition=genacc_q
 #SBATCH --nodes=2
 #SBATCH --ntasks-per-node=32
@@ -9,10 +10,9 @@
 #SBATCH --error=logs/%x_%j.err
 # ==============================================================================
 # FSU RCC CPU SLURM Runner for Paper 7 (MFC 5.0)
-# Example:
-#   sbatch --export=ALL,CASE_SCRIPT="cases/stage1_validation/v1a_sembian_damianos_2d.py",\
-#          CASE_ARGS="--mach 2.4 --gvf 1e-3 --cells-per-d 200 --mode 2fluid",\
-#          RUN_NAME="v1a_M24_gvf1e-3" hpc/submit_fsu_cpu.slurm
+# Default queue: genacc_q (up to 14 days, 75 concurrent jobs).
+# For fast <=4h jobs, override at submission:
+#   sbatch -A backfill2 -p backfill2 -t 04:00:00 ...
 # ==============================================================================
 set -euo pipefail
 
@@ -27,10 +27,13 @@ mkdir -p "${REPO_ROOT}/logs" "${RUN_ROOT}"
 
 if command -v module >/dev/null 2>&1; then
     module purge || true
-    module load gnu openmpi cmake python 2>/dev/null || module load gcc openmpi cmake python 2>/dev/null || true
+    module load gnu/13
+    module load openmpi 2>/dev/null || true
+    module load cmake 2>/dev/null || true
 fi
 
-echo "=== Paper 7 CPU Run: ${RUN_NAME} ==="
+echo "=== Paper 7 FSU RCC CPU Run: ${RUN_NAME} ==="
+echo "Account/Partition: ${SLURM_JOB_ACCOUNT:-genacc_q} / ${SLURM_JOB_PARTITION:-genacc_q}"
 echo "Case: ${CASE_SCRIPT} ${CASE_ARGS}"
 echo "Workdir: ${RUN_ROOT}"
 echo "MPI Ranks: ${SLURM_NTASKS:-1}"

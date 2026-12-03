@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=p7_cav_gpu
-#SBATCH --partition=gpu_q
+#SBATCH --account=backfill2
+#SBATCH --partition=backfill2
 #SBATCH --nodes=1
-#SBATCH --ntasks-per-node=4
-#SBATCH --gres=gpu:4
+#SBATCH --ntasks-per-node=1
+#SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=4
-#SBATCH --time=24:00:00
-#SBATCH --mem=180G
+#SBATCH --time=04:00:00
+#SBATCH --mem=64G
 #SBATCH --output=logs/%x_%j.out
 #SBATCH --error=logs/%x_%j.err
 # ==============================================================================
 # FSU RCC GPU SLURM Runner for Paper 7 (MFC 5.0 OpenACC + --case-optimization)
-# Example:
-#   sbatch --export=ALL,CASE_SCRIPT="cases/coupled_stage1_2/coupled_3d_hero.py",\
-#          CASE_ARGS="--mach 2.4 --gvf 1e-5 --mode 3fluid_ptg --res-level medium",\
-#          RUN_NAME="hero3d_M24_gvf1e-5" hpc/submit_fsu_gpu.slurm
+# Uses backfill2 (max 4h walltime; check available GPU GRES via:
+#   sinfo -p backfill2 -o "%P %D %t %G"
+# Override --gres=gpu:N and --ntasks-per-node=N if multi-GPU nodes are free).
 # ==============================================================================
 set -euo pipefail
 
@@ -29,10 +29,13 @@ mkdir -p "${REPO_ROOT}/logs" "${RUN_ROOT}"
 
 if command -v module >/dev/null 2>&1; then
     module purge || true
-    module load nvhpc 2>/dev/null || module load cuda openmpi 2>/dev/null || true
+    module load nvhpc/26.5
+    module load openmpi 2>/dev/null || true
+    module load cmake 2>/dev/null || true
 fi
 
-echo "=== Paper 7 GPU Run: ${RUN_NAME} ==="
+echo "=== Paper 7 FSU RCC GPU Run: ${RUN_NAME} ==="
+echo "Account/Partition: ${SLURM_JOB_ACCOUNT:-backfill2} / ${SLURM_JOB_PARTITION:-backfill2}"
 echo "Case: ${CASE_SCRIPT} ${CASE_ARGS}"
 echo "Workdir: ${RUN_ROOT}"
 echo "GPUs / Ranks: ${SLURM_NTASKS:-1}"
