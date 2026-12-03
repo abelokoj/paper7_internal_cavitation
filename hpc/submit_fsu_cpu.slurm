@@ -41,6 +41,8 @@ echo "MPI Ranks: ${SLURM_NTASKS:-1}"
 export HDF5_ROOT="${MFC_DIR}/build/install/hdf5"
 export HDF5_DIR="${MFC_DIR}/build/install/hdf5/cmake"
 export HDF5_NO_SYSTEM_PATHS=ON
+export FFTW_ROOT="${MFC_DIR}/build/install/fftw"
+export CPATH="${MFC_DIR}/build/install/fftw/include:${CPATH:-}"
 
 cd "${MFC_DIR}"
 ./mfc.sh run "${REPO_ROOT}/${CASE_SCRIPT}" \
