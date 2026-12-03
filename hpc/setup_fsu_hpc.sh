@@ -47,21 +47,35 @@ if command -v module >/dev/null 2>&1; then
 fi
 
 # 3. Build MFC 5.0 FIRST (bootstraps external/MFC/build/venv with rich/fypp/mako)
-#    Force CMake to use MFC's own HDF5 and FFTW installs rather than FSU RCC's
-#    system libraries (whose HDF5 references /usr/lib64/include and whose FFTW
-#    lacks the Fortran header fftw3.f03).
+#    Force CMake to use MFC's own serial HDF5 (and rebuild Silo against it)
+#    rather than FSU RCC's system HDF5 (which has a broken /usr/lib64/include
+#    CMake target and links MPI-parallel H5Pset_fapl_mpio into libsiloh5.a).
 cd "${MFC_DIR}"
 NJOBS="${SLURM_CPUS_PER_TASK:-8}"
-if [[ ! -d "${MFC_DIR}/build/install/hdf5" || ! -d "${MFC_DIR}/build/install/fftw" ]]; then
-    echo "[Paper 7 Setup] Building MFC bundled HDF5 & FFTW dependencies first..."
-    ./mfc.sh build -t hdf5 fftw -j "${NJOBS}"
-fi
 export HDF5_ROOT="${MFC_DIR}/build/install/hdf5"
 export HDF5_DIR="${MFC_DIR}/build/install/hdf5/cmake"
 export HDF5_NO_SYSTEM_PATHS=ON
-export FFTW_ROOT="${MFC_DIR}/build/install/fftw"
-export FFLAGS="-I${MFC_DIR}/build/install/fftw/include ${FFLAGS:-}"
-export CPATH="${MFC_DIR}/build/install/fftw/include:${CPATH:-}"
+
+# Ensure MFC's bundled serial libhdf5.a is actually built
+if ! find "${MFC_DIR}/build/install/hdf5" -maxdepth 3 -name 'libhdf5.a' 2>/dev/null | grep -q .; then
+    echo "[Paper 7 Setup] Building MFC bundled serial HDF5 dependency..."
+    rm -rf "${MFC_DIR}/build/staging/hdf5" "${MFC_DIR}/build/install/hdf5"
+    ./mfc.sh build -t hdf5 -j "${NJOBS}"
+fi
+
+# Ensure Silo was built against MFC's serial HDF5 (not FSU's parallel HDF5)
+SILO_LIB="$(find "${MFC_DIR}/build/install/silo" -maxdepth 3 -name 'libsiloh5.a' 2>/dev/null | head -n 1 || true)"
+if [[ -z "${SILO_LIB}" ]] || nm "${SILO_LIB}" 2>/dev/null | grep -q 'H5Pset_fapl_mpio'; then
+    echo "[Paper 7 Setup] Rebuilding MFC bundled Silo against serial HDF5..."
+    rm -rf "${MFC_DIR}/build/staging/silo" "${MFC_DIR}/build/install/silo"
+    ./mfc.sh build -t silo -j "${NJOBS}"
+fi
+
+if [[ -d "${MFC_DIR}/build/install/fftw/include" ]]; then
+    export FFTW_ROOT="${MFC_DIR}/build/install/fftw"
+    export FFLAGS="-I${MFC_DIR}/build/install/fftw/include ${FFLAGS:-}"
+    export CPATH="${MFC_DIR}/build/install/fftw/include:${CPATH:-}"
+fi
 
 # Clear any stale post_process staging dir (MFC stages under build/staging/<slug>/)
 if ! find "${MFC_DIR}/build/install" -maxdepth 4 -type f -name post_process 2>/dev/null | grep -q .; then

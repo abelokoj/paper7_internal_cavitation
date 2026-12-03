@@ -21,6 +21,9 @@ MFC_DIR="${REPO_ROOT}/external/MFC"
 CASE_SCRIPT="${CASE_SCRIPT:-cases/stage1_validation/v1a_sembian_damianos_2d.py}"
 CASE_ARGS="${CASE_ARGS:---mach 2.4 --gvf 1e-3 --cells-per-d 200 --mode 2fluid}"
 RUN_NAME="${RUN_NAME:-p7_run_${SLURM_JOB_ID:-local}}"
+if [[ -z "${SCRATCH:-}" && -d "/gpfs/research/scratch/${USER}" ]]; then
+    SCRATCH="/gpfs/research/scratch/${USER}"
+fi
 RUN_ROOT="${SCRATCH:-${REPO_ROOT}/runs}/paper7_internal_cavitation/${RUN_NAME}"
 
 mkdir -p "${REPO_ROOT}/logs" "${RUN_ROOT}"
@@ -41,9 +44,11 @@ echo "MPI Ranks: ${SLURM_NTASKS:-1}"
 export HDF5_ROOT="${MFC_DIR}/build/install/hdf5"
 export HDF5_DIR="${MFC_DIR}/build/install/hdf5/cmake"
 export HDF5_NO_SYSTEM_PATHS=ON
-export FFTW_ROOT="${MFC_DIR}/build/install/fftw"
-export FFLAGS="-I${MFC_DIR}/build/install/fftw/include ${FFLAGS:-}"
-export CPATH="${MFC_DIR}/build/install/fftw/include:${CPATH:-}"
+if [[ -d "${MFC_DIR}/build/install/fftw/include" ]]; then
+    export FFTW_ROOT="${MFC_DIR}/build/install/fftw"
+    export FFLAGS="-I${MFC_DIR}/build/install/fftw/include ${FFLAGS:-}"
+    export CPATH="${MFC_DIR}/build/install/fftw/include:${CPATH:-}"
+fi
 
 cd "${MFC_DIR}"
 ./mfc.sh run "${REPO_ROOT}/${CASE_SCRIPT}" \

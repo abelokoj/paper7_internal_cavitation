@@ -23,6 +23,9 @@ MFC_DIR="${REPO_ROOT}/external/MFC"
 CASE_SCRIPT="${CASE_SCRIPT:-cases/coupled_stage1_2/coupled_2d_axisym.py}"
 CASE_ARGS="${CASE_ARGS:---mach 2.4 --gvf 1e-4 --mode 3fluid_ptg --tau-end 2.5 --cells-per-d 200}"
 RUN_NAME="${RUN_NAME:-p7_gpu_${SLURM_JOB_ID:-local}}"
+if [[ -z "${SCRATCH:-}" && -d "/gpfs/research/scratch/${USER}" ]]; then
+    SCRATCH="/gpfs/research/scratch/${USER}"
+fi
 RUN_ROOT="${SCRATCH:-${REPO_ROOT}/runs}/paper7_internal_cavitation/${RUN_NAME}"
 
 mkdir -p "${REPO_ROOT}/logs" "${RUN_ROOT}"
@@ -43,9 +46,11 @@ echo "GPUs / Ranks: ${SLURM_NTASKS:-1}"
 export HDF5_ROOT="${MFC_DIR}/build/install/hdf5"
 export HDF5_DIR="${MFC_DIR}/build/install/hdf5/cmake"
 export HDF5_NO_SYSTEM_PATHS=ON
-export FFTW_ROOT="${MFC_DIR}/build/install/fftw"
-export FFLAGS="-I${MFC_DIR}/build/install/fftw/include ${FFLAGS:-}"
-export CPATH="${MFC_DIR}/build/install/fftw/include:${CPATH:-}"
+if [[ -d "${MFC_DIR}/build/install/fftw/include" ]]; then
+    export FFTW_ROOT="${MFC_DIR}/build/install/fftw"
+    export FFLAGS="-I${MFC_DIR}/build/install/fftw/include ${FFLAGS:-}"
+    export CPATH="${MFC_DIR}/build/install/fftw/include:${CPATH:-}"
+fi
 
 cd "${MFC_DIR}"
 ./mfc.sh run "${REPO_ROOT}/${CASE_SCRIPT}" \
