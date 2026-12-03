@@ -57,18 +57,36 @@ export HDF5_DIR="${MFC_DIR}/build/install/hdf5/cmake"
 export HDF5_NO_SYSTEM_PATHS=ON
 
 # Ensure MFC's bundled serial libhdf5.a is actually built
-if ! find "${MFC_DIR}/build/install/hdf5" -maxdepth 3 -name 'libhdf5.a' 2>/dev/null | grep -q .; then
+HDF5_LIB="$(find "${MFC_DIR}/build/install/hdf5" -maxdepth 3 -name 'libhdf5.a' 2>/dev/null | head -n 1 || true)"
+if [[ -z "${HDF5_LIB}" ]]; then
     echo "[Paper 7 Setup] Building MFC bundled serial HDF5 dependency..."
     rm -rf "${MFC_DIR}/build/staging/hdf5" "${MFC_DIR}/build/install/hdf5"
     ./mfc.sh build -t hdf5 -j "${NJOBS}"
 fi
 
+# Put MFC's serial HDF5 headers AHEAD of FSU's OpenMPI include dir (which also
+# bundles parallel H5pubconf.h defining H5_HAVE_PARALLEL and breaks Silo linking)
+export CFLAGS="-I${MFC_DIR}/build/install/hdf5/include ${CFLAGS:-}"
+export CXXFLAGS="-I${MFC_DIR}/build/install/hdf5/include ${CXXFLAGS:-}"
+
 # Ensure Silo was built against MFC's serial HDF5 (not FSU's parallel HDF5)
+# Note: use grep -c (never grep -q) so `set -o pipefail` cannot trigger SIGPIPE.
 SILO_LIB="$(find "${MFC_DIR}/build/install/silo" -maxdepth 3 -name 'libsiloh5.a' 2>/dev/null | head -n 1 || true)"
-if [[ -z "${SILO_LIB}" ]] || nm "${SILO_LIB}" 2>/dev/null | grep -q 'H5Pset_fapl_mpio'; then
-    echo "[Paper 7 Setup] Rebuilding MFC bundled Silo against serial HDF5..."
+MPIO_REFS=0
+if [[ -n "${SILO_LIB}" ]]; then
+    MPIO_REFS="$(nm "${SILO_LIB}" 2>/dev/null | grep -c 'H5Pset_fapl_mpio' || true)"
+fi
+if [[ -z "${SILO_LIB}" || "${MPIO_REFS}" != "0" ]]; then
+    echo "[Paper 7 Setup] Rebuilding MFC bundled Silo against serial HDF5 (H5Pset_fapl_mpio refs=${MPIO_REFS})..."
     rm -rf "${MFC_DIR}/build/staging/silo" "${MFC_DIR}/build/install/silo"
     ./mfc.sh build -t silo -j "${NJOBS}"
+    SILO_LIB="$(find "${MFC_DIR}/build/install/silo" -maxdepth 3 -name 'libsiloh5.a' 2>/dev/null | head -n 1 || true)"
+    MPIO_REFS="$(nm "${SILO_LIB}" 2>/dev/null | grep -c 'H5Pset_fapl_mpio' || true)"
+    if [[ -z "${SILO_LIB}" || "${MPIO_REFS}" != "0" ]]; then
+        echo "[ERROR] Silo rebuild still references H5Pset_fapl_mpio (${MPIO_REFS} refs) in ${SILO_LIB}."
+        exit 1
+    fi
+    echo "[Paper 7 Setup] Verified serial Silo (${SILO_LIB}: 0 H5Pset_fapl_mpio refs)."
 fi
 
 if [[ -d "${MFC_DIR}/build/install/fftw/include" ]]; then
@@ -77,10 +95,11 @@ if [[ -d "${MFC_DIR}/build/install/fftw/include" ]]; then
     export CPATH="${MFC_DIR}/build/install/fftw/include:${CPATH:-}"
 fi
 
-# Clear any stale post_process staging dir (MFC stages under build/staging/<slug>/)
-if ! find "${MFC_DIR}/build/install" -maxdepth 4 -type f -name post_process 2>/dev/null | grep -q .; then
+# Clear ONLY stale post_process staging dir (leave pre_process/simulation cached)
+POST_BIN="$(find "${MFC_DIR}/build/install" -maxdepth 4 -type f -name post_process 2>/dev/null | head -n 1 || true)"
+if [[ -z "${POST_BIN}" ]]; then
     for d in "${MFC_DIR}/build/staging/"*; do
-        if [[ -d "${d}/fypp/post_process" ]]; then
+        if [[ -f "${d}/CMakeCache.txt" ]] && grep -q '^MFC_POST_PROCESS:BOOL=ON' "${d}/CMakeCache.txt"; then
             echo "[Paper 7 Setup] Clearing stale post_process staging dir: ${d}"
             rm -rf "${d}"
         fi
