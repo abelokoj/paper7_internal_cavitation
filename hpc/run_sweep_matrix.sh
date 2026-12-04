@@ -3,12 +3,14 @@
 # Batch SLURM Launcher for Paper 7 Validation & Parametric Campaigns (FSU RCC)
 #
 # Usage:
-#   bash hpc/run_sweep_matrix.sh smoke cpu --dry-run      # 10-min quicktest check
-#   bash hpc/run_sweep_matrix.sh phase1 cpu --dry-run     # Phase 1 V&V (genacc_q / backfill2)
-#   bash hpc/run_sweep_matrix.sh phase2_sweepa cpu        # Sweep A on genacc_q
-#   bash hpc/run_sweep_matrix.sh phase2_sweepa gpu        # Sweep A on backfill2 GPUs (4h)
-#   bash hpc/run_sweep_matrix.sh phase2_sweepc cpu        # Sweep C (oblate/prolate)
-#   bash hpc/run_sweep_matrix.sh phase2_hero3d cpu        # 3D Hero DNS (genacc_q, 4 nodes)
+#   bash hpc/run_sweep_matrix.sh smoke cpu --dry-run         # 10-min quicktest check
+#   bash hpc/run_sweep_matrix.sh phase1_stage1 cpu --dry-run # 8 fast Stage I runs on backfill2 (~4 GB total)
+#   bash hpc/run_sweep_matrix.sh phase1_stage2 cpu --dry-run # Stage II V2-A + Grid convergence on genacc_q
+#   bash hpc/run_sweep_matrix.sh phase1 cpu --dry-run        # Full Phase 1 V&V (Stage I + Stage II + Grid)
+#   bash hpc/run_sweep_matrix.sh phase2_sweepa cpu           # Sweep A on genacc_q
+#   bash hpc/run_sweep_matrix.sh phase2_sweepa gpu           # Sweep A on backfill2 GPUs (4h)
+#   bash hpc/run_sweep_matrix.sh phase2_sweepc cpu           # Sweep C (oblate/prolate)
+#   bash hpc/run_sweep_matrix.sh phase2_hero3d cpu           # 3D Hero DNS (genacc_q, 4 nodes)
 # ==============================================================================
 set -euo pipefail
 
@@ -43,44 +45,51 @@ case "${PHASE}" in
             -A quicktest -p quicktest -N 1 --ntasks-per-node=8 -t 00:10:00 --mem=16G
         ;;
 
-    phase1)
-        # V1-A: Sembian (2016) & Damianos (2026) Stage I M=2.4 GVF sweep (fast -> backfill2)
+    phase1_stage1)
+        # V1-A: Sembian (2016) & Damianos (2026) Stage I M=2.4 GVF sweep (fast -> backfill2, ~500 MB/run @ 30 saves)
         for gvf in 1e-6 1e-5 1e-4 1e-3 1e-2; do
             submit_job "v1a_M24_gvf${gvf}" \
                 "cases/stage1_validation/v1a_sembian_damianos_2d.py" \
-                "--mach 2.4 --gvf ${gvf} --cells-per-d 200 --mode 2fluid" \
+                "--mach 2.4 --gvf ${gvf} --cells-per-d 200 --n-saves 30 --mode 2fluid" \
                 -A backfill2 -p backfill2 -N 1 --ntasks-per-node=32 -t 01:00:00 --mem=48G
         done
         # V1-A sub-cavitation threshold M=1.75 (Sembian 2016)
         submit_job "v1a_M175_gvf1e-6" \
             "cases/stage1_validation/v1a_sembian_damianos_2d.py" \
-            "--mach 1.75 --gvf 1e-6 --cells-per-d 200 --mode 2fluid" \
+            "--mach 1.75 --gvf 1e-6 --cells-per-d 200 --n-saves 30 --mode 2fluid" \
             -A backfill2 -p backfill2 -N 1 --ntasks-per-node=32 -t 01:00:00 --mem=48G
 
         # V1-B: Valeras (2026) spherical vs. oblate droplet (D_eq = 4 mm, M = 4.0)
         submit_job "v1b_M40_sphere" \
             "cases/stage1_validation/v1b_valeras_axisym_droplet.py" \
-            "--mach 4.0 --d-mm 4.0 --aspect-ratio 1.0 --gvf 1e-6 --cells-per-d 200" \
+            "--mach 4.0 --d-mm 4.0 --aspect-ratio 1.0 --gvf 1e-6 --cells-per-d 200 --n-saves 30" \
             -A backfill2 -p backfill2 -N 1 --ntasks-per-node=32 -t 01:00:00 --mem=48G
         submit_job "v1b_M40_oblate" \
             "cases/stage1_validation/v1b_valeras_axisym_droplet.py" \
-            "--mach 4.0 --d-mm 4.0 --aspect-ratio 0.82 --gvf 1e-6 --cells-per-d 200" \
+            "--mach 4.0 --d-mm 4.0 --aspect-ratio 0.82 --gvf 1e-6 --cells-per-d 200 --n-saves 30" \
             -A backfill2 -p backfill2 -N 1 --ntasks-per-node=32 -t 01:00:00 --mem=48G
+        ;;
 
+    phase1_stage2)
         # V2-A: Meng & Colonius (2015, 2018) clean-droplet Stage II baseline (genacc_q)
         for mach in 1.47 2.4; do
             submit_job "v2a_M${mach}_clean" \
                 "cases/stage2_validation/v2a_meng_young_aerobreakup.py" \
-                "--mach ${mach} --geom axisym --tau-end 1.5 --cells-per-d 150 --thinc"
+                "--mach ${mach} --geom axisym --tau-end 1.5 --cells-per-d 150 --n-saves 45 --thinc"
         done
 
         # Grid convergence audit (100, 200, 400 cells/D on genacc_q)
         for res in 100 200 400; do
             submit_job "vgrid_M24_D${res}" \
                 "cases/coupled_stage1_2/coupled_2d_axisym.py" \
-                "--mach 2.4 --gvf 1e-4 --mode 3fluid_ptg --tau-end 1.5 --cells-per-d ${res}" \
+                "--mach 2.4 --gvf 1e-4 --mode 3fluid_ptg --tau-end 1.5 --cells-per-d ${res} --n-saves 40" \
                 -t 24:00:00
         done
+        ;;
+
+    phase1)
+        bash "$0" phase1_stage1 "${BACKEND}" "${DRY_RUN}"
+        bash "$0" phase1_stage2 "${BACKEND}" "${DRY_RUN}"
         ;;
 
     phase2_sweepa)
@@ -126,7 +135,7 @@ case "${PHASE}" in
         ;;
 
     *)
-        echo "Unknown phase '${PHASE}'. Use: smoke | phase1 | phase2_sweepa | phase2_sweepc | phase2_hero3d"
+        echo "Unknown phase '${PHASE}'. Use: smoke | phase1_stage1 | phase1_stage2 | phase1 | phase2_sweepa | phase2_sweepc | phase2_hero3d"
         exit 1
         ;;
 esac

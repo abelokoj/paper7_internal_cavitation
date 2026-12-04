@@ -137,8 +137,18 @@ def analyze_stage1_probes(
     num_fluids: int = 2,
     ndim: int = 2,
     sensor_sep_m: float = 13.0e-3,
+    front_window_us: float = 15.0,
+    rear_window_us: float = 22.0,
 ) -> Dict[str, float]:
-    """Summarize Stage I peak pressures, attenuation %, arrival wave speed, and FREx tension."""
+    """
+    Summarize Stage I shock-passage metrics from MFC probe*_prim.dat files:
+      - First transmitted shock peaks (P_front_1st_bar in [0, front_window_us],
+        P_rear_1st_bar in [0, rear_window_us]) for Sembian (2016) & Damianos (2026)
+        first-peak attenuation and acoustic transit wave speed;
+      - Global maximum pressures over the full Stage I record (capturing the ~35 us
+        secondary re-compression / cavitation-collapse peak);
+      - Minimum tension at Probe 3 (FREx focus).
+    """
     probe_files = sorted(glob.glob(os.path.join(run_dir, "**", "probe*_prim.dat"), recursive=True))
     if len(probe_files) < 2:
         raise FileNotFoundError(f"Expected >= 2 MFC probe*_prim.dat files in {run_dir}, found {len(probe_files)}")
@@ -148,21 +158,33 @@ def analyze_stage1_probes(
     p1 = extract_pressure_column(cols1, num_fluids=num_fluids, ndim=ndim)
     p2 = extract_pressure_column(cols2, num_fluids=num_fluids, ndim=ndim)
 
-    i1_peak = int(np.argmax(p1))
-    i2_peak = int(np.argmax(p2))
-    p1_bar = float(p1[i1_peak]) / 1.0e5
-    p2_bar = float(p2[i2_peak]) / 1.0e5
-    dt_transit = float(t2[i2_peak] - t1[i1_peak])
+    # First-transit shock peaks (before secondary collapse/re-compression waves)
+    mask1 = (t1 * 1.0e6) <= front_window_us
+    mask2 = (t2 * 1.0e6) <= rear_window_us
+    i1_first = int(np.argmax(p1[mask1])) if np.any(mask1) else int(np.argmax(p1))
+    i2_first = int(np.argmax(p2[mask2])) if np.any(mask2) else int(np.argmax(p2))
+
+    # Global peaks over full duration (captures ~35 us 3rd peak)
+    i1_max = int(np.argmax(p1))
+    i2_max = int(np.argmax(p2))
+
+    p1_bar = float(p1[i1_first]) / 1.0e5
+    p2_bar = float(p2[i2_first]) / 1.0e5
+    dt_transit = float(t2[i2_first] - t1[i1_first])
     wave_speed = sensor_sep_m / dt_transit if dt_transit > 0.0 else float("nan")
     att_pct = 100.0 * (p1_bar - p2_bar) / p1_bar if p1_bar > 0.0 else float("nan")
 
     summary: Dict[str, float] = {
-        "P_front_bar": p1_bar,
-        "t_front_us": float(t1[i1_peak]) * 1.0e6,
-        "P_rear_bar": p2_bar,
-        "t_rear_us": float(t2[i2_peak]) * 1.0e6,
-        "attenuation_pct": att_pct,
+        "P_front_1st_bar": p1_bar,
+        "t_front_1st_us": float(t1[i1_first]) * 1.0e6,
+        "P_rear_1st_bar": p2_bar,
+        "t_rear_1st_us": float(t2[i2_first]) * 1.0e6,
+        "attenuation_1st_pct": att_pct,
         "wave_speed_m_s": wave_speed,
+        "P_front_global_max_bar": float(p1[i1_max]) / 1.0e5,
+        "t_front_global_max_us": float(t1[i1_max]) * 1.0e6,
+        "P_rear_global_max_bar": float(p2[i2_max]) / 1.0e5,
+        "t_rear_global_max_us": float(t2[i2_max]) * 1.0e6,
         "sembian_M24_P_front_err_pct": 100.0 * (p1_bar - SEMBIAN_2016_EXP["M2.4"]["P_front_5mm_bar"]) / SEMBIAN_2016_EXP["M2.4"]["P_front_5mm_bar"],
         "sembian_M24_P_rear_err_pct": 100.0 * (p2_bar - SEMBIAN_2016_EXP["M2.4"]["P_rear_18mm_bar"]) / SEMBIAN_2016_EXP["M2.4"]["P_rear_18mm_bar"],
     }
