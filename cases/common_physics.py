@@ -125,12 +125,12 @@ WATER_LIQ_PTG = SGEOSFluid(
 )
 
 _R_VAPOR = R_UNIVERSAL / 18.01528e-3
-_GAM_VAPOR = 1.43
+_GAM_VAPOR = 1.4
 WATER_VAP_PTG = SGEOSFluid(
     name="water_vapor_ptg",
     gamma=_GAM_VAPOR,
     pi_inf=0.0,
-    cv=1040.0,               # Pelanti & Shyue (2014) Table 1
+    cv=_R_VAPOR / (_GAM_VAPOR - 1.0),   # Matches MFC 5.0 2D_phasechange_bubble saturation curve
     qv=2030000.0,
     qvp=-23400.0,
     rho_ref=0.023,

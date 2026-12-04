@@ -108,6 +108,9 @@ if [[ -z "${POST_BIN}" ]]; then
     done
 fi
 
+# Ensure upstream MFC 5.0 pTg Newton stall guard is applied (prevents 100k-iter hang at phase boundaries)
+python3 "${REPO_ROOT}/hpc/apply_finite_rate_patch.py" --fix-ptg-stall
+
 if [[ "${TARGET}" == "gpu" ]]; then
     echo "[Paper 7 Setup] Building MFC 5.0 with OpenACC GPU support (-j ${NJOBS})..."
     ./mfc.sh build -t pre_process simulation post_process --gpu -j "${NJOBS}"

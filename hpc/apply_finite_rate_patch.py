@@ -57,11 +57,32 @@ def build_replacement(tau_g: float) -> str:
     )
 
 
+STALL_ANCHOR = (
+    "            ! accept the trial state (TS, mCP, mQ, mCVGP, mCVGP2, mCPD already set to it by the last call)\n"
+    "            ml = ml_try; pS = pS_try; R2D = R2D_try; resnorm = resnorm_try\n"
+    "        end do\n"
+)
+
+STALL_MARKER = "! [PAPER7_PTG_STALL_GUARD]"
+
+STALL_REPLACEMENT = (
+    f"            {STALL_MARKER}\n"
+    "            ! If backtracking line search exhausted all halvings without reducing residual\n"
+    "            ! (e.g. clamped at single-phase boundary ml=0 or ml=mT), exit instead of\n"
+    "            ! spinning max_iter=100000 times.\n"
+    "            if (resnorm_try >= resnorm) exit\n"
+    "            ! accept the trial state (TS, mCP, mQ, mCVGP, mCVGP2, mCPD already set to it by the last call)\n"
+    "            ml = ml_try; pS = pS_try; R2D = R2D_try; resnorm = resnorm_try\n"
+    "        end do\n"
+)
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Manage Paper 7 finite-rate pTg patch in MFC 5.0.")
+    parser = argparse.ArgumentParser(description="Manage Paper 7 pTg patches in MFC 5.0.")
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--check", action="store_true", help="Verify anchor exists cleanly in m_phase_change.fpp")
-    group.add_argument("--apply", action="store_true", help="Apply finite-rate relaxation patch with --tau-g")
+    group.add_argument("--check", action="store_true", help="Verify anchors exist cleanly in m_phase_change.fpp")
+    group.add_argument("--fix-ptg-stall", action="store_true", help="Add Newton line-search stall exit guard (fixes 100k-iter hang at phase boundaries)")
+    group.add_argument("--apply", action="store_true", help="Apply stall guard + finite-rate relaxation patch with --tau-g")
     group.add_argument("--revert", action="store_true", help="Revert m_phase_change.fpp via git checkout")
     parser.add_argument("--tau-g", type=float, default=1.0e-6, help="Finite phase-relaxation timescale tau_g [s]")
     args = parser.parse_args()
@@ -81,23 +102,36 @@ def main() -> int:
     with open(TARGET_FILE, "r", encoding="utf-8") as fh:
         content = fh.read()
 
-    if MARKER in content:
-        print("[INFO] Finite-rate pTg patch is ALREADY applied. Use --revert before re-applying with a new --tau-g.")
-        return 0
-
-    if ANCHOR not in content:
-        print("[ERROR] Expected anchor not found in m_phase_change.fpp (MFC upstream may have changed).", file=sys.stderr)
-        return 1
-
     if args.check:
-        print("[OK] Anchor verified in external/MFC/src/common/m_phase_change.fpp (ready for Sweep B).")
+        ok_a = (ANCHOR in content) or (MARKER in content)
+        ok_s = (STALL_ANCHOR in content) or (STALL_MARKER in content)
+        if not (ok_a and ok_s):
+            print("[ERROR] Expected anchor(s) not found in m_phase_change.fpp.", file=sys.stderr)
+            return 1
+        print("[OK] Both finite-rate and pTg stall-guard anchors verified in m_phase_change.fpp.")
         return 0
 
-    patched = content.replace(ANCHOR, build_replacement(args.tau_g), 1)
+    patched = content
+    if STALL_MARKER not in patched:
+        if STALL_ANCHOR not in patched:
+            print("[ERROR] Expected pTg stall anchor not found in m_phase_change.fpp.", file=sys.stderr)
+            return 1
+        patched = patched.replace(STALL_ANCHOR, STALL_REPLACEMENT, 1)
+        print("[OK] Added pTg Newton line-search stall exit guard.")
+
+    if args.apply:
+        if MARKER in patched:
+            print("[INFO] Finite-rate pTg patch already present; use --revert to change --tau-g.")
+        else:
+            if ANCHOR not in patched:
+                print("[ERROR] Expected finite-rate anchor not found in m_phase_change.fpp.", file=sys.stderr)
+                return 1
+            patched = patched.replace(ANCHOR, build_replacement(args.tau_g), 1)
+            print(f"[OK] Applied finite-rate pTg patch (tau_g = {args.tau_g:.3e} s).")
+
     with open(TARGET_FILE, "w", encoding="utf-8") as fh:
         fh.write(patched)
-    print(f"[OK] Applied finite-rate pTg patch (tau_g = {args.tau_g:.3e} s) to {TARGET_FILE}.")
-    print("     Rebuild MFC simulation target on HPC before running Sweep B.")
+    print(f"     Updated {TARGET_FILE}. Rebuild MFC simulation target before running.")
     return 0
 
 

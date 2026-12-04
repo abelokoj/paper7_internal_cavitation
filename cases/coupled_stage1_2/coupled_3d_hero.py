@@ -63,7 +63,7 @@ def build_case(args: argparse.Namespace) -> dict:
     }
     Nx, Ny, Nz = res_presets[args.res_level]
 
-    eps_bg = 1.0e-8
+    eps_bg = 1.0e-12 if args.mode == "3fluid_ptg" else 1.0e-8
     gvf = max(args.gvf, eps_bg)
     x_shock = -0.65 * D0
     StF = 2.0

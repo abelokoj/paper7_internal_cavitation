@@ -70,14 +70,7 @@ case "${PHASE}" in
             -A backfill2 -p backfill2 -N 1 --ntasks-per-node=32 -t 01:00:00 --mem=48G
         ;;
 
-    phase1_stage1_cav)
-        # V1-A Kapila 5-eq compaction + Wood sound speed (true 2-fluid gas-nuclei attenuation)
-        for gvf in 1e-6 1e-4 1e-3 1e-2; do
-            submit_job "v1a_M24_kap_gvf${gvf}" \
-                "cases/stage1_validation/v1a_sembian_damianos_2d.py" \
-                "--mach 2.4 --gvf ${gvf} --cells-per-d 200 --n-saves 30 --mode 2fluid --kapila" \
-                -A backfill2 -p backfill2 -N 1 --ntasks-per-node=32 -t 01:00:00 --mem=48G
-        done
+    phase1_stage1_ptg)
         # V1-A 3-fluid 6-eq pTg cavitation + gas-nuclei sweep (Damianos 2026 / Pelanti 2014)
         for gvf in 1e-6 1e-4 1e-3 1e-2; do
             submit_job "v1a_M24_ptg_gvf${gvf}" \
@@ -85,7 +78,7 @@ case "${PHASE}" in
                 "--mach 2.4 --gvf ${gvf} --cells-per-d 200 --n-saves 30 --mode 3fluid_ptg --model-eqns 3" \
                 -A backfill2 -p backfill2 -N 1 --ntasks-per-node=32 -t 01:00:00 --mem=48G
         done
-        # V1-B Valeras (2026) spherical vs oblate (fixed geometry=5) with 3-fluid pTg cavitation
+        # V1-B Valeras (2026) spherical vs oblate (geometry=5) with 3-fluid pTg cavitation
         submit_job "v1b_M40_sphere_ptg" \
             "cases/stage1_validation/v1b_valeras_axisym_droplet.py" \
             "--mach 4.0 --d-mm 4.0 --aspect-ratio 1.0 --gvf 1e-6 --cells-per-d 200 --n-saves 30 --mode 3fluid_ptg --model-eqns 3" \
@@ -94,6 +87,17 @@ case "${PHASE}" in
             "cases/stage1_validation/v1b_valeras_axisym_droplet.py" \
             "--mach 4.0 --d-mm 4.0 --aspect-ratio 0.82 --gvf 1e-6 --cells-per-d 200 --n-saves 30 --mode 3fluid_ptg --model-eqns 3" \
             -A backfill2 -p backfill2 -N 1 --ntasks-per-node=32 -t 01:00:00 --mem=48G
+        ;;
+
+    phase1_stage1_cav)
+        # V1-A Kapila 5-eq compaction + Wood sound speed (true 2-fluid gas-nuclei attenuation)
+        for gvf in 1e-6 1e-4 1e-3 1e-2; do
+            submit_job "v1a_M24_kap_gvf${gvf}" \
+                "cases/stage1_validation/v1a_sembian_damianos_2d.py" \
+                "--mach 2.4 --gvf ${gvf} --cells-per-d 200 --n-saves 30 --mode 2fluid --kapila" \
+                -A backfill2 -p backfill2 -N 1 --ntasks-per-node=32 -t 01:00:00 --mem=48G
+        done
+        bash "$0" phase1_stage1_ptg "${BACKEND}" "${DRY_RUN}"
         ;;
 
     phase1_stage2)

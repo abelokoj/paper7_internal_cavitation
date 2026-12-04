@@ -137,8 +137,8 @@ def analyze_stage1_probes(
     num_fluids: int = 2,
     ndim: int = 2,
     sensor_sep_m: float = 13.0e-3,
-    front_window_us: float = 15.0,
-    rear_window_us: float = 22.0,
+    front_window_us: float = 18.0,
+    rear_window_us: float = 44.0,
 ) -> Dict[str, float]:
     """
     Summarize Stage I shock-passage metrics from MFC probe*_prim.dat files:

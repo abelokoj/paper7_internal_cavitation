@@ -75,7 +75,7 @@ def build_case(args: argparse.Namespace) -> dict:
     t_end = args.tend_us * 1.0e-6
     n_saves = args.n_saves
 
-    eps_bg = 1.0e-8
+    eps_bg = 1.0e-12 if args.mode == "3fluid_ptg" else 1.0e-8
     gvf = max(args.gvf, eps_bg)
 
     if args.mode == "3fluid_ptg":
