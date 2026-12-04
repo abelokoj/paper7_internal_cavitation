@@ -3,14 +3,18 @@
 # Batch SLURM Launcher for Paper 7 Validation & Parametric Campaigns (FSU RCC)
 #
 # Usage:
-#   bash hpc/run_sweep_matrix.sh smoke cpu --dry-run         # 10-min quicktest check
-#   bash hpc/run_sweep_matrix.sh phase1_stage1 cpu --dry-run # 8 fast Stage I runs on backfill2 (~4 GB total)
-#   bash hpc/run_sweep_matrix.sh phase1_stage2 cpu --dry-run # Stage II V2-A + Grid convergence on genacc_q
-#   bash hpc/run_sweep_matrix.sh phase1 cpu --dry-run        # Full Phase 1 V&V (Stage I + Stage II + Grid)
-#   bash hpc/run_sweep_matrix.sh phase2_sweepa cpu           # Sweep A on genacc_q
-#   bash hpc/run_sweep_matrix.sh phase2_sweepa gpu           # Sweep A on backfill2 GPUs (4h)
-#   bash hpc/run_sweep_matrix.sh phase2_sweepc cpu           # Sweep C (oblate/prolate)
-#   bash hpc/run_sweep_matrix.sh phase2_hero3d cpu           # 3D Hero DNS (genacc_q, 4 nodes)
+#   bash hpc/run_sweep_matrix.sh smoke cpu --dry-run               # 10-min quicktest check
+#   bash hpc/run_sweep_matrix.sh phase1_stage1 cpu --dry-run       # 8 fast Stage I 2-fluid runs on backfill2 (~4 GB total)
+#   bash hpc/run_sweep_matrix.sh phase1_stage1_cav cpu --dry-run   # Stage I Kapila 5-eq + 3-fluid pTg WENO3-M runs
+#   bash hpc/run_sweep_matrix.sh phase1_v2a cpu --dry-run          # Stage II V2-A clean-droplet baseline on genacc_q (~3.7 GB total)
+#   bash hpc/run_sweep_matrix.sh phase1_stage2 cpu --dry-run       # Stage II V2-A + 3-level grid convergence on genacc_q
+#   bash hpc/run_sweep_matrix.sh phase1 cpu --dry-run              # Full Phase 1 V&V (Stage I + Stage II + Grid)
+#   bash hpc/run_sweep_matrix.sh phase2_sweepa_pilot cpu --dry-run # 5-run storage-safe Sweep A pilot (cells/D=120, ~3.7-5 GB total)
+#   bash hpc/run_sweep_matrix.sh phase2_sweepc_pilot cpu --dry-run # 4-run storage-safe Sweep C pilot (cells/D=120, ~3.0-4 GB total)
+#   bash hpc/run_sweep_matrix.sh phase2_sweepa cpu                 # Full 12-run Sweep A on genacc_q (cells/D=200, n_saves=40, ~28 GB)
+#   bash hpc/run_sweep_matrix.sh phase2_sweepa gpu                 # Full Sweep A on backfill2 GPUs (4h)
+#   bash hpc/run_sweep_matrix.sh phase2_sweepc cpu                 # Full 8-run Sweep C (oblate/prolate, cells/D=200, n_saves=40, ~19 GB)
+#   bash hpc/run_sweep_matrix.sh phase2_hero3d cpu                 # 3D Hero DNS (1-node genacc_q for coarse/medium; Delta GPUs for fine)
 # ==============================================================================
 set -euo pipefail
 
@@ -142,50 +146,85 @@ case "${PHASE}" in
         bash "$0" phase1_stage2 "${BACKEND}" "${DRY_RUN}"
         ;;
 
+    phase2_sweepa_pilot)
+        # Storage-safe single-node Sweep A pilot: 5 core coupled Stage I -> II 3-fluid pTg WENO3-M runs
+        # Grid: 661 x 265 = 175,165 cells @ 36 snapshots -> ~0.74 GB/run (~3.7-5 GB total; fits even in $HOME)
+        extra_pilot=()
+        if [[ "${BACKEND}" == "cpu" ]]; then
+            extra_pilot=(-A genacc_q -p genacc_q -N 1 --ntasks-per-node=32 -t 12:00:00 --mem=64G)
+        fi
+        for gvf in 1e-8 1e-5 1e-4 1e-3 1e-2; do
+            submit_job "p2a_pilot_M24_gvf${gvf}" \
+                "cases/coupled_stage1_2/coupled_2d_axisym.py" \
+                "--mach 2.4 --d-mm 2.0 --gvf ${gvf} --tau-end 2.5 --cells-per-d 120 --n-saves 35 --mode 3fluid_ptg --model-eqns 3" \
+                "${extra_pilot[@]}"
+        done
+        ;;
+
+    phase2_sweepc_pilot)
+        # Storage-safe single-node Sweep C pilot: 4 coupled Stage I -> II aspect-ratio runs at M_s = 2.4, GVF_0 = 1e-4
+        # Grid: 661 x 265 = 175,165 cells @ 36 snapshots -> ~0.74 GB/run (~3.0-4 GB total; combined pilots ~7-10 GB)
+        extra_pilot=()
+        if [[ "${BACKEND}" == "cpu" ]]; then
+            extra_pilot=(-A genacc_q -p genacc_q -N 1 --ntasks-per-node=32 -t 12:00:00 --mem=64G)
+        fi
+        for ar in 0.75 0.85 1.00 1.20; do
+            submit_job "p2c_pilot_ar${ar}_gvf1e-4" \
+                "cases/coupled_stage1_2/coupled_2d_axisym.py" \
+                "--mach 2.4 --d-mm 2.0 --aspect-ratio ${ar} --gvf 1e-4 --tau-end 2.5 --cells-per-d 120 --n-saves 35 --mode 3fluid_ptg --model-eqns 3" \
+                "${extra_pilot[@]}"
+        done
+        ;;
+
     phase2_sweepa)
-        # Sweep A: Continuous Stage I -> II across GVF_0 and Mach (2D axisymmetric 3-fluid pTg)
+        # Full Sweep A (12 runs): Continuous Stage I -> II across GVF_0 and Mach (2D axisymmetric 3-fluid pTg)
+        # Grid: 1101 x 441 = 485,541 cells @ 41 snapshots (--n-saves 40) -> ~2.35 GB/run (~28.2 GB total; use $SCRATCH)
         for mach in 2.4 3.5; do
             for gvf in 1e-8 1e-6 1e-5 1e-4 1e-3 1e-2; do
                 submit_job "p2a_M${mach}_gvf${gvf}" \
                     "cases/coupled_stage1_2/coupled_2d_axisym.py" \
-                    "--mach ${mach} --gvf ${gvf} --mode 3fluid_ptg --tau-end 2.5 --cells-per-d 200"
+                    "--mach ${mach} --d-mm 2.0 --gvf ${gvf} --mode 3fluid_ptg --model-eqns 3 --tau-end 2.5 --cells-per-d 200 --n-saves 40"
             done
         done
         ;;
 
     phase2_sweepc)
-        # Sweep C: Non-spherical oblate/prolate aspect ratios coupled Stage I -> II
+        # Full Sweep C (8 runs): Non-spherical oblate/prolate aspect ratios coupled Stage I -> II
+        # Grid: 1101 x 441 = 485,541 cells @ 41 snapshots (--n-saves 40) -> ~2.35 GB/run (~18.8 GB total; use $SCRATCH)
         for ar in 0.75 0.85 1.00 1.20; do
             for gvf in 1e-8 1e-4; do
                 submit_job "p2c_ar${ar}_gvf${gvf}" \
                     "cases/coupled_stage1_2/coupled_2d_axisym.py" \
-                    "--mach 2.4 --aspect-ratio ${ar} --gvf ${gvf} --mode 3fluid_ptg --tau-end 2.5 --cells-per-d 200"
+                    "--mach 2.4 --d-mm 2.0 --aspect-ratio ${ar} --gvf ${gvf} --mode 3fluid_ptg --model-eqns 3 --tau-end 2.5 --cells-per-d 200 --n-saves 40"
             done
         done
         ;;
 
     phase2_hero3d)
-        # Hero 3D DNS cases (on genacc_q CPU: 4 nodes x 32 = 128 cores, 72h; start at coarse/medium)
+        # Hero 3D DNS cases: single-node genacc_q CPU (-N 1 --ntasks-per-node=32 --mem=120G, 72h) avoids
+        # FSU genacc_q multi-node topology errors for coarse/medium runs (~20.7 GB/run coarse, ~163.9 GB/run
+        # medium @ --n-saves 40; requires /gpfs/research/scratch/$USER).
+        # For --res-level fine (114M cells, ~551 GB/run), use multi-node allocations or NSF ACCESS Delta GPUs.
         extra_3d=()
         if [[ "${BACKEND}" == "cpu" ]]; then
-            extra_3d=(-A genacc_q -p genacc_q -N 4 --ntasks-per-node=32 -t 72:00:00 --mem=240G)
+            extra_3d=(-A genacc_q -p genacc_q -N 1 --ntasks-per-node=32 -t 72:00:00 --mem=120G)
         fi
         submit_job "hero3d_M24_clean" \
             "cases/coupled_stage1_2/coupled_3d_hero.py" \
-            "--mach 2.4 --gvf 1e-8 --mode 2fluid --model-eqns 2 --res-level medium --tau-end 2.0" \
+            "--mach 2.4 --gvf 1e-8 --mode 2fluid --model-eqns 2 --res-level medium --tau-end 2.0 --n-saves 40" \
             "${extra_3d[@]}"
         submit_job "hero3d_M24_gvf1e-5" \
             "cases/coupled_stage1_2/coupled_3d_hero.py" \
-            "--mach 2.4 --gvf 1e-5 --mode 3fluid_ptg --model-eqns 3 --res-level medium --tau-end 2.0" \
+            "--mach 2.4 --gvf 1e-5 --mode 3fluid_ptg --model-eqns 3 --res-level medium --tau-end 2.0 --n-saves 40" \
             "${extra_3d[@]}"
         submit_job "hero3d_M24_gvf1e-2" \
             "cases/coupled_stage1_2/coupled_3d_hero.py" \
-            "--mach 2.4 --gvf 1e-2 --mode 3fluid_ptg --model-eqns 3 --res-level medium --tau-end 2.0" \
+            "--mach 2.4 --gvf 1e-2 --mode 3fluid_ptg --model-eqns 3 --res-level medium --tau-end 2.0 --n-saves 40" \
             "${extra_3d[@]}"
         ;;
 
     *)
-        echo "Unknown phase '${PHASE}'. Use: smoke | phase1_stage1 | phase1_stage1_cav | phase1_stage2 | phase1 | phase2_sweepa | phase2_sweepc | phase2_hero3d"
+        echo "Unknown phase '${PHASE}'. Use: smoke | phase1_stage1 | phase1_stage1_ptg | phase1_stage1_ptg_retry | phase1_stage1_cav | phase1_v2a | phase1_stage2 | phase1 | phase2_sweepa_pilot | phase2_sweepc_pilot | phase2_sweepa | phase2_sweepc | phase2_hero3d"
         exit 1
         ;;
 esac
