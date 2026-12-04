@@ -280,6 +280,13 @@ def analyze_run(
         V_star_vap = v_vap_total / v_drop_0
         V_star_void = v_gas_drop / max(v_drop, 1.0e-30)
 
+        # Centerline axial liquid core thickness delta(tau) = int alpha_1(x, y~0) dx
+        # (measures windward-to-leeward core piercing directly for Young et al. 2026 KHRT model)
+        n_axis = max(1, min(3, a1.shape[1]))
+        a1_axis = np.mean(a1[:, :n_axis], axis=1)
+        delta_core = float(np.sum(a1_axis * dx))
+        a1_axis_max = float(np.max(a1_axis))
+
         # Baroclinic vorticity production |grad(rho) x grad(p)| / rho^2
         drho_dx, drho_dy = np.gradient(rho, x_cc, y_cc, edge_order=1)
         dp_dx, dp_dy = np.gradient(p, x_cc, y_cc, edge_order=1)
@@ -296,6 +303,8 @@ def analyze_run(
             "u_cm_over_ug": u_cm / max(abs(u_g), 1.0e-12),
             "Dx_over_D0": Dx / D0,
             "Dy_over_D0": Dy / D0,
+            "delta_core_over_D0": delta_core / D0,
+            "a1_axis_max": a1_axis_max,
             "M_liq_frac": m_liq / m_liq_0,
             "V_star_vap": V_star_vap,
             "V_star_void_in_drop": V_star_void,
@@ -315,6 +324,14 @@ def analyze_run(
 
     # Summary record
     run_name = os.path.basename(os.path.abspath(run_dir))
+    # Determine piercing time tau_pierce: first tau > 0.1 where centerline liquid thickness
+    # delta_core / D0 drops below 0.15 (or centerline max alpha_1 < 0.5)
+    tau_pierce = float("nan")
+    for r in rows:
+        if r["tau"] > 0.1 and (r["delta_core_over_D0"] < 0.15 or r["a1_axis_max"] < 0.5):
+            tau_pierce = r["tau"]
+            break
+
     summary: Dict[str, object] = {
         "run_name": run_name,
         "num_fluids": num_fluids,
@@ -324,6 +341,8 @@ def analyze_run(
         "n_snapshots": len(rows),
         "t_end_us": rows[-1]["t_us"],
         "tau_end": rows[-1]["tau"],
+        "tau_pierce": tau_pierce,
+        "delta_core_min_over_D0": min(r["delta_core_over_D0"] for r in rows),
         "V_star_vap_max": max(r["V_star_vap"] for r in rows),
         "t_V_star_vap_max_us": max(rows, key=lambda r: r["V_star_vap"])["t_us"],
         "V_star_void_max": max(r["V_star_void_in_drop"] for r in rows),
@@ -380,24 +399,37 @@ def _save_snapshot_plot(
     x_cc = 0.5 * (x_cb[:-1] + x_cb[1:]) / D0
     y_cc = 0.5 * (y_cb[:-1] + y_cb[1:]) / D0
 
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.0), dpi=180, constrained_layout=True)
+    # Auto-adapt viewing box for Stage I (tau < 0.3) vs Stage II wake breakup
+    is_stage2 = len(list_silo_steps(silo_dir)) > 0 and step >= 10
+    x_max_plot = 5.5 if (is_stage2 and float(np.max(x_cc)) > 5.0) else 1.5
+    y_max_plot = 2.2 if (is_stage2 and float(np.max(y_cc)) > 2.2) else 1.2
+
+    ncols = 3 if (num_fluids >= 3 and "alpha2" in flds) else 2
+    fig, axes = plt.subplots(1, ncols, figsize=(5.2 * ncols, 3.8), dpi=180, constrained_layout=True)
     im0 = axes[0].pcolormesh(x_cc, y_cc, flds["pres"].T / 1.0e5, shading="auto", cmap="RdBu_r")
     axes[0].set_title(f"{run_name} (step {step}): Pressure [bar]")
-    axes[0].set_xlim(-1.0, 1.5)
-    axes[0].set_ylim(0.0, 1.2)
+    axes[0].set_xlim(-1.0, x_max_plot)
+    axes[0].set_ylim(0.0, y_max_plot)
     axes[0].set_xlabel(r"$x / D_0$")
     axes[0].set_ylabel(r"$y / D_0$")
     fig.colorbar(im0, ax=axes[0], label="p [bar]")
 
-    second_key = "alpha2" if (num_fluids >= 3 and "alpha2" in flds) else "alpha1"
-    label = r"$\alpha_{\mathrm{vap}}$" if second_key == "alpha2" else r"$\alpha_{\mathrm{liq}}$"
-    im1 = axes[1].pcolormesh(x_cc, y_cc, flds[second_key].T, shading="auto", cmap="viridis")
-    axes[1].set_title(f"{run_name} (step {step}): {second_key}")
-    axes[1].set_xlim(-1.0, 1.5)
-    axes[1].set_ylim(0.0, 1.2)
+    im1 = axes[1].pcolormesh(x_cc, y_cc, flds["alpha1"].T, shading="auto", cmap="viridis", vmin=0.0, vmax=1.0)
+    axes[1].set_title(f"{run_name} (step {step}): Liquid $\\alpha_l$")
+    axes[1].set_xlim(-1.0, x_max_plot)
+    axes[1].set_ylim(0.0, y_max_plot)
     axes[1].set_xlabel(r"$x / D_0$")
     axes[1].set_ylabel(r"$y / D_0$")
-    fig.colorbar(im1, ax=axes[1], label=label)
+    fig.colorbar(im1, ax=axes[1], label=r"$\alpha_{\mathrm{liq}}$")
+
+    if ncols == 3:
+        im2 = axes[2].pcolormesh(x_cc, y_cc, flds["alpha2"].T, shading="auto", cmap="inferno")
+        axes[2].set_title(f"{run_name} (step {step}): Vapor $\\alpha_v$")
+        axes[2].set_xlim(-1.0, x_max_plot)
+        axes[2].set_ylim(0.0, y_max_plot)
+        axes[2].set_xlabel(r"$x / D_0$")
+        axes[2].set_ylabel(r"$y / D_0$")
+        fig.colorbar(im2, ax=axes[2], label=r"$\alpha_{\mathrm{vap}}$")
 
     fig.savefig(os.path.join(out_dir, f"{run_name}_step{step}.png"))
     plt.close(fig)

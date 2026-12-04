@@ -11,6 +11,7 @@
 #   bash hpc/run_sweep_matrix.sh phase1 cpu --dry-run              # Full Phase 1 V&V (Stage I + Stage II + Grid)
 #   bash hpc/run_sweep_matrix.sh phase2_sweepa_pilot cpu --dry-run # 5-run storage-safe Sweep A pilot (cells/D=120, ~3.7-5 GB total)
 #   bash hpc/run_sweep_matrix.sh phase2_sweepc_pilot cpu --dry-run # 4-run storage-safe Sweep C pilot (cells/D=120, ~3.0-4 GB total)
+#   bash hpc/run_sweep_matrix.sh phase2_controls_and_m35 cpu       # 10-run core IJMF completion (V2-A M=2.4, 2f controls, D80/D200 grid conv, M=3.5 Sweep A)
 #   bash hpc/run_sweep_matrix.sh phase2_sweepa cpu                 # Full 12-run Sweep A on genacc_q (cells/D=200, n_saves=40, ~28 GB)
 #   bash hpc/run_sweep_matrix.sh phase2_sweepa gpu                 # Full Sweep A on backfill2 GPUs (4h)
 #   bash hpc/run_sweep_matrix.sh phase2_sweepc cpu                 # Full 8-run Sweep C (oblate/prolate, cells/D=200, n_saves=40, ~19 GB)
@@ -176,6 +177,39 @@ case "${PHASE}" in
         done
         ;;
 
+    phase2_controls_and_m35)
+        # Completes the core IJMF 2D dataset in /gpfs/research/scratch/$USER (10 single-node genacc_q jobs):
+        #  (1) Fixed V2-A M=2.4 clean baseline (without --thinc shear instability)
+        #  (2) 3 matched 2-fluid non-cavitating controls at M=2.4, D0=2mm (isolates exact cavitation/phase-change effect)
+        #  (3) 2 Grid-convergence runs (D80 & D200 bracketing completed D120 at M=2.4, GVF=1e-4)
+        #  (4) 4 Mach 3.5 Sweep A coupled runs (GVF=1e-8, 1e-4, 1e-3, 1e-2) for full (M_s, GVF_0) regime map
+        extra_g=(-A genacc_q -p genacc_q -N 1 --ntasks-per-node=16 -t 12:00:00 --mem=32G)
+        submit_job "v2a_M2.4_clean_nothinc" \
+            "cases/stage2_validation/v2a_meng_young_aerobreakup.py" \
+            "--mach 2.4 --geom axisym --sigma 0.0 --tau-end 1.5 --cells-per-d 150 --n-saves 45" \
+            "${extra_g[@]}"
+        for gvf in 1e-8 1e-4 1e-2; do
+            submit_job "p2a_ctrl2f_M24_gvf${gvf}" \
+                "cases/coupled_stage1_2/coupled_2d_axisym.py" \
+                "--mach 2.4 --d-mm 2.0 --gvf ${gvf} --tau-end 2.5 --cells-per-d 120 --n-saves 35 --mode 2fluid --model-eqns 2 --sigma 0.0 --weno-order 3" \
+                "${extra_g[@]}"
+        done
+        submit_job "vgrid_M24_D80" \
+            "cases/coupled_stage1_2/coupled_2d_axisym.py" \
+            "--mach 2.4 --d-mm 2.0 --gvf 1e-4 --tau-end 2.0 --cells-per-d 80 --n-saves 30 --mode 3fluid_ptg --model-eqns 3" \
+            "${extra_g[@]}"
+        submit_job "vgrid_M24_D200" \
+            "cases/coupled_stage1_2/coupled_2d_axisym.py" \
+            "--mach 2.4 --d-mm 2.0 --gvf 1e-4 --tau-end 2.0 --cells-per-d 200 --n-saves 30 --mode 3fluid_ptg --model-eqns 3" \
+            -A genacc_q -p genacc_q -N 1 --ntasks-per-node=16 -t 24:00:00 --mem=48G
+        for gvf in 1e-8 1e-4 1e-3 1e-2; do
+            submit_job "p2a_pilot_M35_gvf${gvf}" \
+                "cases/coupled_stage1_2/coupled_2d_axisym.py" \
+                "--mach 3.5 --d-mm 2.0 --gvf ${gvf} --tau-end 2.5 --cells-per-d 120 --n-saves 35 --mode 3fluid_ptg --model-eqns 3" \
+                "${extra_g[@]}"
+        done
+        ;;
+
     phase2_sweepa)
         # Full Sweep A (12 runs): Continuous Stage I -> II across GVF_0 and Mach (2D axisymmetric 3-fluid pTg)
         # Grid: 1101 x 441 = 485,541 cells @ 41 snapshots (--n-saves 40) -> ~2.35 GB/run (~28.2 GB total; use $SCRATCH)
@@ -224,7 +258,7 @@ case "${PHASE}" in
         ;;
 
     *)
-        echo "Unknown phase '${PHASE}'. Use: smoke | phase1_stage1 | phase1_stage1_ptg | phase1_stage1_ptg_retry | phase1_stage1_cav | phase1_v2a | phase1_stage2 | phase1 | phase2_sweepa_pilot | phase2_sweepc_pilot | phase2_sweepa | phase2_sweepc | phase2_hero3d"
+        echo "Unknown phase '${PHASE}'. Use: smoke | phase1_stage1 | phase1_stage1_ptg | phase1_stage1_ptg_retry | phase1_stage1_cav | phase1_v2a | phase1_stage2 | phase1 | phase2_sweepa_pilot | phase2_sweepc_pilot | phase2_controls_and_m35 | phase2_sweepa | phase2_sweepc | phase2_hero3d"
         exit 1
         ;;
 esac

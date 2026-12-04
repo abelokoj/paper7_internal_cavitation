@@ -198,9 +198,9 @@ def build_case(args: argparse.Namespace) -> dict:
         "mpp_lim": "T",
         "mixture_err": "T",
         "time_stepper": 3,
-        "weno_order": 3 if args.mode == "3fluid_ptg" else 5,
+        "weno_order": args.weno_order if args.weno_order is not None else (3 if args.mode == "3fluid_ptg" else 5),
         "weno_eps": 1.0e-16,
-        **({"mapped_weno": "T"} if args.mode == "3fluid_ptg" else {"wenoz": "T"}),
+        **({"mapped_weno": "T"} if (args.weno_order == 3 or (args.weno_order is None and args.mode == "3fluid_ptg")) else {"wenoz": "T"}),
         "riemann_solver": 2,
         "wave_speeds": 1,
         "avg_state": 2,
@@ -281,6 +281,7 @@ def main() -> None:
     parser.add_argument("--cells-per-d", type=int, default=200)
     parser.add_argument("--n-saves", type=int, default=250)
     parser.add_argument("--cfl", type=float, default=0.2)
+    parser.add_argument("--weno-order", type=int, choices=[3, 5], default=None, help="Override WENO order (default: 3 for 3fluid_ptg, 5 for 2fluid)")
     args = parser.parse_args()
     print(json.dumps(build_case(args)))
 
