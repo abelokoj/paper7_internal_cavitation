@@ -35,69 +35,68 @@ import h5py
 import numpy as np
 
 
-def _resolve_silo_dataset(h5file: h5py.File, grp_or_ds) -> np.ndarray:
-    """Resolve an HDF5 Silo variable group or dataset into a NumPy array."""
-    if isinstance(grp_or_ds, h5py.Dataset):
-        arr = grp_or_ds[()]
-        if arr.dtype.kind in ("S", "O", "U") and arr.size == 1:
-            ref = arr.flat[0]
-            if isinstance(ref, bytes):
-                ref = ref.decode("utf-8", errors="ignore")
-            if isinstance(ref, str) and ref in h5file:
-                return np.asarray(h5file[ref][()], dtype=np.float64)
-        return np.asarray(arr, dtype=np.float64)
-
-    # Silo HDF5 stores quadvar/quadmesh metadata as a Group whose `data` member
-    # is either a Dataset or a string link (e.g. '/.silo/#000005')
-    if isinstance(grp_or_ds, h5py.Group):
-        for key in ("data", "value0", "dims"):
-            if key in grp_or_ds:
-                obj = grp_or_ds[key]
-                if isinstance(obj, h5py.Dataset):
-                    raw = obj[()]
-                    if raw.dtype.kind in ("S", "O", "U"):
-                        ref = raw.flat[0]
-                        if isinstance(ref, bytes):
-                            ref = ref.decode("utf-8", errors="ignore")
-                        ref = ref.strip("\x00")
-                        if ref in h5file:
-                            return np.asarray(h5file[ref][()], dtype=np.float64)
-                    else:
-                        return np.asarray(raw, dtype=np.float64)
-    raise KeyError(f"Could not resolve Silo dataset for {grp_or_ds}")
+_DB_QUADMESH = 130
+_DB_QUADVAR = 501
+_RANK_STRUCT_CACHE: Dict[str, Tuple[List[str], Dict[str, str]]] = {}
 
 
-def _read_silo_coords_2d(h5file: h5py.File) -> Tuple[np.ndarray, np.ndarray]:
-    """Read 1D cell-boundary coordinate arrays (x_cb, y_cb) from one MFC rank .silo file."""
-    if "rectilinear_grid" in h5file and isinstance(h5file["rectilinear_grid"], h5py.Group):
-        g = h5file["rectilinear_grid"]
-        coords = []
-        for k in ("coord0", "coord1", "x", "y"):
-            if k in g:
-                coords.append(_resolve_silo_dataset(h5file, g[k]).ravel())
-        if len(coords) >= 2:
-            return coords[0], coords[1]
+def _decode_silo_path(raw) -> str:
+    if isinstance(raw, (bytes, np.bytes_)):
+        return raw.decode("utf-8", errors="ignore").strip("\x00")
+    return str(raw).strip("\x00")
 
-    # Fallback: MFC always writes .silo/#000001 (x_cb) and .silo/#000002 (y_cb)
-    if ".silo" in h5file:
-        s = h5file[".silo"]
-        one_d = [k for k in sorted(s.keys()) if isinstance(s[k], h5py.Dataset) and s[k].ndim == 1]
-        if len(one_d) >= 2:
-            return np.asarray(s[one_d[0]][()], dtype=np.float64), np.asarray(s[one_d[1]][()], dtype=np.float64)
 
-    raise KeyError("Could not locate 2D rectilinear_grid coordinates in Silo file")
+def _get_rank_silo_layout(filepath: str) -> Tuple[List[str], Dict[str, str]]:
+    """
+    Parse and cache the Silo-HDF5 layout for a rank directory (mirrors
+    external/MFC/toolchain/mfc/viz/silo_reader.py): each Silo object is an
+    h5py.Datatype whose `silo` compound attribute stores HDF5 dataset paths
+    (`coord0`/`coord1` for DB_QUADMESH=130, `value0` for DB_QUADVAR=501).
+    """
+    rank_dir = os.path.dirname(os.path.abspath(filepath))
+    if rank_dir in _RANK_STRUCT_CACHE:
+        return _RANK_STRUCT_CACHE[rank_dir]
+
+    coord_paths: List[str] = []
+    var_paths: Dict[str, str] = {}
+    with h5py.File(filepath, "r") as f:
+        for key, obj in f.items():
+            if key in ("..", ".silo") or not isinstance(obj, h5py.Datatype):
+                continue
+            silo_type = obj.attrs.get("silo_type")
+            if silo_type is None or "silo" not in obj.attrs:
+                continue
+            silo_type_int = int(silo_type)
+            attr = obj.attrs["silo"]
+            if silo_type_int == _DB_QUADMESH:
+                ndims = int(attr["ndims"])
+                coord_paths = [_decode_silo_path(attr[f"coord{i}"]) for i in range(ndims)]
+            elif silo_type_int == _DB_QUADVAR:
+                try:
+                    var_paths[key] = _decode_silo_path(attr["value0"])
+                except (KeyError, ValueError):
+                    pass
+
+    if len(coord_paths) < 2:
+        raise ValueError(f"Could not locate 2D rectilinear_grid coordinates in {filepath}")
+
+    _RANK_STRUCT_CACHE[rank_dir] = (coord_paths, var_paths)
+    return coord_paths, var_paths
 
 
 def _read_silo_rank_2d(filepath: str, var_names: List[str]) -> Tuple[np.ndarray, np.ndarray, Dict[str, np.ndarray]]:
     """Read coordinates and requested 2D cell-centered variables from one rank Silo file."""
+    coord_paths, var_paths = _get_rank_silo_layout(filepath)
     with h5py.File(filepath, "r") as f:
-        x_cb, y_cb = _read_silo_coords_2d(f)
+        x_cb = np.asarray(f[coord_paths[0]][()], dtype=np.float64).ravel()
+        y_cb = np.asarray(f[coord_paths[1]][()], dtype=np.float64).ravel()
         nx, ny = len(x_cb) - 1, len(y_cb) - 1
         fields: Dict[str, np.ndarray] = {}
         for name in var_names:
-            if name not in f:
+            path = var_paths.get(name)
+            if path is None or path not in f:
                 continue
-            arr = _resolve_silo_dataset(f, f[name])
+            arr = np.asarray(f[path][()], dtype=np.float64)
             # Silo Fortran order vs HDF5 C order: match (nx, ny)
             if arr.shape == (ny, nx):
                 arr = arr.T
