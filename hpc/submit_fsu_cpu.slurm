@@ -3,9 +3,9 @@
 #SBATCH --account=genacc_q
 #SBATCH --partition=genacc_q
 #SBATCH --nodes=1
-#SBATCH --ntasks-per-node=32
+#SBATCH --ntasks-per-node=16
 #SBATCH --time=12:00:00
-#SBATCH --mem=64G
+#SBATCH --mem=32G
 #SBATCH --output=logs/%x_%j.out
 #SBATCH --error=logs/%x_%j.err
 # ==============================================================================
