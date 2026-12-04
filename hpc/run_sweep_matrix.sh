@@ -116,13 +116,17 @@ case "${PHASE}" in
         bash "$0" phase1_stage1_ptg "${BACKEND}" "${DRY_RUN}"
         ;;
 
-    phase1_stage2)
-        # V2-A: Meng & Colonius (2015, 2018) clean-droplet Stage II baseline (genacc_q)
+    phase1_v2a)
+        # V2-A: Meng & Colonius (2015, 2018) clean-droplet Stage II baseline (genacc_q, ~2.5 GB/run)
         for mach in 1.47 2.4; do
             submit_job "v2a_M${mach}_clean" \
                 "cases/stage2_validation/v2a_meng_young_aerobreakup.py" \
                 "--mach ${mach} --geom axisym --tau-end 1.5 --cells-per-d 150 --n-saves 45 --thinc"
         done
+        ;;
+
+    phase1_stage2)
+        bash "$0" phase1_v2a "${BACKEND}" "${DRY_RUN}"
 
         # Grid convergence audit (100, 200, 400 cells/D on genacc_q)
         for res in 100 200 400; do
