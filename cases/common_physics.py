@@ -245,3 +245,22 @@ def thurai_raindrop_radius(x_mm: float, D_eq_mm: float) -> float:
         return 0.0
     arg = max(-1.0, min(1.0, x_mm / (c3 * c2)))
     return c1 * math.sqrt(1.0 - xi**2) * math.acos(arg) * (c4 * xi**2 + 1.0)
+
+
+def mfc_stretch_coord(val: float, beg: float, end: float, a: float, c_a: float, c_b: float, loops: int) -> float:
+    """Exact mirror of MFC's hyperbolic tangent grid stretching (src/pre_process/m_grid.f90)."""
+    length = abs(end - beg)
+    x = val / length
+    xa = c_a / length
+    xb = c_b / length
+    c_mid = 2.0 * math.log(math.cosh(a * (xb - xa) / 2.0))
+    for _ in range(loops):
+        x = (x / a) * (a + math.log(math.cosh(a * (x - xa))) + math.log(math.cosh(a * (x - xb))) - c_mid)
+    return x * length
+
+
+def mfc_stretched_bounds(beg: float, end: float, a: float, c_a: float, c_b: float, loops: int) -> Tuple[float, float]:
+    """Return (min_coord, max_coord) after MFC's hyperbolic tangent grid stretching."""
+    s_beg = mfc_stretch_coord(beg, beg, end, a, c_a, c_b, loops)
+    s_end = mfc_stretch_coord(end, beg, end, a, c_a, c_b, loops)
+    return (min(s_beg, s_end), max(s_beg, s_end))

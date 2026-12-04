@@ -26,6 +26,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from common_physics import (  # noqa: E402
     AIR_MENG_2018,
     WATER_MENG_2018,
+    mfc_stretched_bounds,
     ranger_nicholls_timescale,
     rankine_hugoniot,
 )
@@ -68,6 +69,14 @@ def build_case(args: argparse.Namespace) -> dict:
     fluids_cfg.update(f_liq.mfc_fluid_dict(1, include_thermo=False))
     fluids_cfg.update(f_air.mfc_fluid_dict(2, include_thermo=False))
 
+    ax_s, xa_s, xb_s, lx_s = 3.5, -1.0 * D0, 4.5 * D0, 2
+    ay_s, ya_s, yb_s, ly_s = 3.5, -2.0 * D0, 2.0 * D0, 2
+    xs_min, xs_max = mfc_stretched_bounds(xb, xe, ax_s, xa_s, xb_s, lx_s)
+    ys_min, ys_max = mfc_stretched_bounds(yb, ye, ay_s, ya_s, yb_s, ly_s)
+    lx_cover = 2.0 * (xs_max - xs_min)
+    ly_cover = 2.0 * (ys_max - ys_min)
+    lx_shock = 2.0 * (x_shock - xs_min)
+
     return {
         "run_time_info": "T",
         "x_domain%beg": xb,
@@ -75,15 +84,15 @@ def build_case(args: argparse.Namespace) -> dict:
         "y_domain%beg": yb,
         "y_domain%end": ye,
         "stretch_x": "T",
-        "a_x": 3.5,
-        "x_a": -1.0 * D0,
-        "x_b": 4.5 * D0,
-        "loops_x": 2,
+        "a_x": ax_s,
+        "x_a": xa_s,
+        "x_b": xb_s,
+        "loops_x": lx_s,
         "stretch_y": "T",
-        "a_y": 3.5,
-        "y_a": -2.0 * D0,
-        "y_b": 2.0 * D0,
-        "loops_y": 2,
+        "a_y": ay_s,
+        "y_a": ya_s,
+        "y_b": yb_s,
+        "loops_y": ly_s,
         "m": Nx,
         "n": Ny,
         "p": 0,
@@ -117,12 +126,12 @@ def build_case(args: argparse.Namespace) -> dict:
         "precision": 2,
         "prim_vars_wrt": "T",
         "parallel_io": "T",
-        # Patch 1: Quiescent ambient air
+        # Patch 1: Quiescent ambient air (covers full stretched domain)
         "patch_icpp(1)%geometry": 3,
-        "patch_icpp(1)%x_centroid": 0.5 * (xb + xe),
-        "patch_icpp(1)%y_centroid": 0.5 * (yb + ye),
-        "patch_icpp(1)%length_x": 2.0 * (xe - xb),
-        "patch_icpp(1)%length_y": 2.0 * (ye - yb),
+        "patch_icpp(1)%x_centroid": 0.5 * (xs_min + xs_max),
+        "patch_icpp(1)%y_centroid": 0.5 * (ys_min + ys_max),
+        "patch_icpp(1)%length_x": lx_cover,
+        "patch_icpp(1)%length_y": ly_cover,
         "patch_icpp(1)%vel(1)": 0.0,
         "patch_icpp(1)%vel(2)": 0.0,
         "patch_icpp(1)%pres": p0,
@@ -130,13 +139,13 @@ def build_case(args: argparse.Namespace) -> dict:
         "patch_icpp(1)%alpha(2)": 1.0 - eps,
         "patch_icpp(1)%alpha_rho(1)": eps * rho_l,
         "patch_icpp(1)%alpha_rho(2)": (1.0 - eps) * rho_a,
-        # Patch 2: Post-shock air
+        # Patch 2: Post-shock air (exact right face at x_shock)
         "patch_icpp(2)%geometry": 3,
         "patch_icpp(2)%alter_patch(1)": "T",
-        "patch_icpp(2)%x_centroid": 0.5 * (xb + x_shock) - 0.5 * (x_shock - xb),
-        "patch_icpp(2)%y_centroid": 0.5 * (yb + ye),
-        "patch_icpp(2)%length_x": 2.0 * (x_shock - xb),
-        "patch_icpp(2)%length_y": 2.0 * (ye - yb),
+        "patch_icpp(2)%x_centroid": x_shock - 0.5 * lx_shock,
+        "patch_icpp(2)%y_centroid": 0.5 * (ys_min + ys_max),
+        "patch_icpp(2)%length_x": lx_shock,
+        "patch_icpp(2)%length_y": ly_cover,
         "patch_icpp(2)%vel(1)": sh.u2,
         "patch_icpp(2)%vel(2)": 0.0,
         "patch_icpp(2)%pres": sh.p2,
