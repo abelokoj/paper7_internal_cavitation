@@ -7,6 +7,8 @@
   "n_snapshots": 46,
   "t_end_us": 682.6605189135643,
   "tau_end": 1.5,
+  "tau_pierce": NaN,
+  "delta_core_min_over_D0": 0.17422702993897823,
   "V_star_vap_max": 0.0,
   "t_V_star_vap_max_us": 0.0,
   "V_star_void_max": 0.7168793364591705,
