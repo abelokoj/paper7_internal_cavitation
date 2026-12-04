@@ -201,7 +201,7 @@ def build_case(args: argparse.Namespace) -> dict:
         "riemann_solver": 2,
         "wave_speeds": 1,
         "avg_state": 2,
-        "low_Mach": 2,
+        "low_Mach": 0,
         "bc_x%beg": -6,
         "bc_x%end": -6,
         "bc_y%beg": -2,
