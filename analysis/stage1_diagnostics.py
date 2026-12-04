@@ -80,13 +80,19 @@ def load_mfc_probe(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
     return data[:, 0], data[:, 1:]
 
 
-def extract_pressure_column(state_cols: np.ndarray, num_fluids: int, ndim: int = 2) -> np.ndarray:
+def extract_pressure_column(state_cols: np.ndarray, num_fluids: int = 2, ndim: int = 2) -> np.ndarray:
     """
-    In MFC primitive probe outputs (`probe*_prim.dat`), column layout is:
-      [alpha_rho_1..N, u_1..ndim, p, alpha_1..N] (5eq) or [..., p_1..N] (6eq).
-    Pressure sits at index `num_fluids + ndim` in 0-based `state_cols`.
+    In MFC 5.0 primitive probe outputs (`D/probe*_prim.dat`, see
+    `src/simulation/m_data_output.fpp` lines 1901, 1916, 1927), the columns
+    after `nondim_time` are always:
+      - 1D: [rho, u, p]
+      - 2D: [rho, u, v, p]
+      - 3D: [rho, u, v, w, p, gamma, pi_inf, qv, c, accel]
+    regardless of `num_fluids`. Thus mixture pressure always sits at index
+    `1 + ndim` in 0-based `state_cols`.
     """
-    p_idx = num_fluids + ndim
+    del num_fluids  # kept for backwards-compatible signature
+    p_idx = 1 + ndim
     if p_idx >= state_cols.shape[1]:
         raise IndexError(f"Expected pressure column at index {p_idx}, got shape {state_cols.shape}")
     return state_cols[:, p_idx]
