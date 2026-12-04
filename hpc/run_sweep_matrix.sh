@@ -151,7 +151,7 @@ case "${PHASE}" in
         # Grid: 661 x 265 = 175,165 cells @ 36 snapshots -> ~0.74 GB/run (~3.7-5 GB total; fits even in $HOME)
         extra_pilot=()
         if [[ "${BACKEND}" == "cpu" ]]; then
-            extra_pilot=(-A genacc_q -p genacc_q -N 1 --ntasks-per-node=32 -t 12:00:00 --mem=64G)
+            extra_pilot=(-A genacc_q -p genacc_q -N 1 --ntasks-per-node=16 -t 12:00:00 --mem=32G)
         fi
         for gvf in 1e-8 1e-5 1e-4 1e-3 1e-2; do
             submit_job "p2a_pilot_M24_gvf${gvf}" \
@@ -166,7 +166,7 @@ case "${PHASE}" in
         # Grid: 661 x 265 = 175,165 cells @ 36 snapshots -> ~0.74 GB/run (~3.0-4 GB total; combined pilots ~7-10 GB)
         extra_pilot=()
         if [[ "${BACKEND}" == "cpu" ]]; then
-            extra_pilot=(-A genacc_q -p genacc_q -N 1 --ntasks-per-node=32 -t 12:00:00 --mem=64G)
+            extra_pilot=(-A genacc_q -p genacc_q -N 1 --ntasks-per-node=16 -t 12:00:00 --mem=32G)
         fi
         for ar in 0.75 0.85 1.00 1.20; do
             submit_job "p2c_pilot_ar${ar}_gvf1e-4" \
