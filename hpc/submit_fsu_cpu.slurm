@@ -2,10 +2,10 @@
 #SBATCH --job-name=p7_cav_cpu
 #SBATCH --account=genacc_q
 #SBATCH --partition=genacc_q
-#SBATCH --nodes=2
+#SBATCH --nodes=1
 #SBATCH --ntasks-per-node=32
 #SBATCH --time=12:00:00
-#SBATCH --mem=120G
+#SBATCH --mem=64G
 #SBATCH --output=logs/%x_%j.out
 #SBATCH --error=logs/%x_%j.err
 # ==============================================================================
