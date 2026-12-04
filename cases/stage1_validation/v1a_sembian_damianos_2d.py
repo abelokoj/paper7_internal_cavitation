@@ -190,7 +190,7 @@ def build_case(args: argparse.Namespace) -> dict:
         # Algorithm
         "num_patches": 3,
         "model_eqns": model_eqns,
-        "alt_soundspeed": "F",
+        "alt_soundspeed": "T" if (args.kapila and num_fluids == 2 and model_eqns == 2) else "F",
         "num_fluids": num_fluids,
         "mpp_lim": "T",
         "mixture_err": "T",
@@ -275,6 +275,7 @@ def main() -> None:
     parser.add_argument("--n-saves", type=int, default=90, help="Number of saved field snapshots")
     parser.add_argument("--cfl", type=float, default=0.2, help="Target CFL number")
     parser.add_argument("--thinc", action="store_true", help="Enable THINC (2fluid 5eq only)")
+    parser.add_argument("--kapila", action="store_true", help="Enable Kapila K*div(u) & Wood sound speed (2fluid 5eq only)")
     args = parser.parse_args()
     print(json.dumps(build_case(args)))
 

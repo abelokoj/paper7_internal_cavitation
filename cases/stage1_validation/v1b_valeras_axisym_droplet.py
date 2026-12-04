@@ -142,7 +142,7 @@ def build_case(args: argparse.Namespace) -> dict:
         fluids_cfg.update(f_liq.mfc_fluid_dict(1, include_thermo=False))
         fluids_cfg.update(f_air.mfc_fluid_dict(2, include_thermo=False))
 
-    # Geometry 2 = circle (ar == 1), Geometry 4 = ellipse (ar != 1) in MFC 2D axisymmetric
+    # Geometry 2 = circle (ar == 1), Geometry 5 = ellipse (ar != 1) in MFC 2D axisymmetric
     if abs(ar - 1.0) < 1.0e-6:
         drop_geom = {
             "patch_icpp(3)%geometry": 2,
@@ -150,7 +150,7 @@ def build_case(args: argparse.Namespace) -> dict:
         }
     else:
         drop_geom = {
-            "patch_icpp(3)%geometry": 4,
+            "patch_icpp(3)%geometry": 5,
             "patch_icpp(3)%radii(1)": a_x,
             "patch_icpp(3)%radii(2)": b_r,
         }

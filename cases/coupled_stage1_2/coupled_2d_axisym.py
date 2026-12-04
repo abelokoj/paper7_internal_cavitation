@@ -153,7 +153,7 @@ def build_case(args: argparse.Namespace) -> dict:
         drop_geom = {"patch_icpp(3)%geometry": 2, "patch_icpp(3)%radius": 0.5 * D0}
     else:
         drop_geom = {
-            "patch_icpp(3)%geometry": 4,
+            "patch_icpp(3)%geometry": 5,
             "patch_icpp(3)%radii(1)": a_x,
             "patch_icpp(3)%radii(2)": b_r,
         }
