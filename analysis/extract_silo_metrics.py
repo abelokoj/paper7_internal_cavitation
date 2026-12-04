@@ -97,11 +97,11 @@ def _read_silo_rank_2d(filepath: str, var_names: List[str]) -> Tuple[np.ndarray,
             if path is None or path not in f:
                 continue
             arr = np.asarray(f[path][()], dtype=np.float64)
-            # Silo Fortran order vs HDF5 C order: match (nx, ny)
-            if arr.shape == (ny, nx):
-                arr = arr.T
-            elif arr.shape != (nx, ny) and arr.size == nx * ny:
-                arr = arr.reshape((ny, nx)).T
+            # MFC passes Fortran column-major arrays to Silo DBPUTQV1, which
+            # HDF5 tags with shape (nx, ny) in C row-major order. Reinterpret
+            # the flat buffer in Fortran order so arr[i, j] = value at (x_i, y_j).
+            if arr.ndim >= 2:
+                arr = np.ascontiguousarray(arr).ravel().reshape((nx, ny), order="F")
             fields[name] = arr
     return x_cb, y_cb, fields
 
@@ -253,14 +253,14 @@ def analyze_run(
 
         # Droplet interior mask: liquid-bearing cells (alpha_1 >= 0.05) + enclosed cavities
         drop_mask = a1 >= 0.05
-        # Liquid mass and center-of-mass kinematics
-        m_liq = float(np.sum(ar1 * dV))
+        # Liquid mass and center-of-mass kinematics (masked to droplet liquid to exclude stretched air trace)
+        m_liq = float(np.sum(ar1[drop_mask] * dV[drop_mask])) if np.any(drop_mask) else 0.0
         if m_liq_0 is None:
             m_liq_0 = max(m_liq, 1.0e-30)
             v_drop_0 = max(float(np.sum(dV[drop_mask])), 1.0e-30)
 
-        x_cm = float(np.sum(X * ar1 * dV) / max(m_liq, 1.0e-30))
-        u_cm = float(np.sum(u * ar1 * dV) / max(m_liq, 1.0e-30))
+        x_cm = float(np.sum(X[drop_mask] * ar1[drop_mask] * dV[drop_mask]) / max(m_liq, 1.0e-30)) if np.any(drop_mask) else 0.0
+        u_cm = float(np.sum(u[drop_mask] * ar1[drop_mask] * dV[drop_mask]) / max(m_liq, 1.0e-30)) if np.any(drop_mask) else 0.0
 
         # Geometric extents (alpha_1 >= 0.05)
         if np.any(drop_mask):
