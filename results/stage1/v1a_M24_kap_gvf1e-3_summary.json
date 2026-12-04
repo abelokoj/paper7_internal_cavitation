@@ -1,0 +1,23 @@
+{
+  "run_name": "v1a_M24_kap_gvf1e-3",
+  "num_fluids": 2,
+  "cyl_coord": false,
+  "D0_mm": 22.0,
+  "t_star_us": 623.5227826734251,
+  "n_snapshots": 31,
+  "t_end_us": 44.99999999999999,
+  "tau_end": 0.07217057860669879,
+  "V_star_vap_max": 0.0,
+  "t_V_star_vap_max_us": 0.0,
+  "V_star_void_max": 0.03677857430745503,
+  "p_min_drop_bar": 0.04683552809757145,
+  "p_max_drop_bar": 30.781674286948984,
+  "x_cm_final_over_D0": 0.0033369988100327096,
+  "Dy_max_over_D0": 1.0062401673842392,
+  "M_liq_final_frac": 0.9990300411483264,
+  "baro_int_peak": 5997.318383367669,
+  "baro_ext_peak": 3861310.6870420217,
+  "P_front_diaph_max_bar": 20.416160890836505,
+  "P_rear_diaph_max_bar": 11.107354289708944,
+  "diaph_attenuation_pct": 45.59528429904607
+}

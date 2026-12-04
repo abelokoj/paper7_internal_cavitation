@@ -1,0 +1,23 @@
+{
+  "run_name": "v1a_M175_gvf1e-6",
+  "num_fluids": 2,
+  "cyl_coord": false,
+  "D0_mm": 22.0,
+  "t_star_us": 1245.644315022303,
+  "n_snapshots": 31,
+  "t_end_us": 44.99999999999999,
+  "tau_end": 0.036125882370517844,
+  "V_star_vap_max": 0.0,
+  "t_V_star_vap_max_us": 0.0,
+  "V_star_void_max": 0.020715648547060015,
+  "p_min_drop_bar": -5.822113213470567,
+  "p_max_drop_bar": 10.229001265223761,
+  "x_cm_final_over_D0": 0.0008400383392891586,
+  "Dy_max_over_D0": 1.0062401673842392,
+  "M_liq_final_frac": 0.9993072163127767,
+  "baro_int_peak": 2080.9045550154965,
+  "baro_ext_peak": 2941641.000095258,
+  "P_front_diaph_max_bar": 8.690210324755741,
+  "P_rear_diaph_max_bar": 4.720730449201365,
+  "diaph_attenuation_pct": 45.67760419154122
+}

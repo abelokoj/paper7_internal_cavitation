@@ -1,0 +1,20 @@
+{
+  "run_name": "v1b_M40_sphere_ptg",
+  "num_fluids": 3,
+  "cyl_coord": true,
+  "D0_mm": 4.0,
+  "t_star_us": 59.00779867642549,
+  "n_snapshots": 31,
+  "t_end_us": 6.086313303669026,
+  "tau_end": 0.10314421890306172,
+  "V_star_vap_max": 0.17888542670255791,
+  "t_V_star_vap_max_us": 6.086313303669026,
+  "V_star_void_max": 0.06817934429903727,
+  "p_min_drop_bar": 3.7510069617726106e-05,
+  "p_max_drop_bar": 134.26211229360038,
+  "x_cm_final_over_D0": 0.005656805662885038,
+  "Dy_max_over_D0": 1.0290634852829021,
+  "M_liq_final_frac": 0.9982300561815369,
+  "baro_int_peak": 155.4130064310826,
+  "baro_ext_peak": 29214.781984957135
+}

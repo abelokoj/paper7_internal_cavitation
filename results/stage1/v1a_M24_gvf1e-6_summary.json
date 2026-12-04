@@ -1,0 +1,23 @@
+{
+  "run_name": "v1a_M24_gvf1e-6",
+  "num_fluids": 2,
+  "cyl_coord": false,
+  "D0_mm": 22.0,
+  "t_star_us": 623.5227826734251,
+  "n_snapshots": 31,
+  "t_end_us": 44.99999999999999,
+  "tau_end": 0.07217057860669879,
+  "V_star_vap_max": 0.0,
+  "t_V_star_vap_max_us": 0.0,
+  "V_star_void_max": 0.03612021909471362,
+  "p_min_drop_bar": -33.67365997288433,
+  "p_max_drop_bar": 30.538985041886242,
+  "x_cm_final_over_D0": 0.0033884334142172015,
+  "Dy_max_over_D0": 1.0062401673842392,
+  "M_liq_final_frac": 0.9993191914472079,
+  "baro_int_peak": 7190.7174453256775,
+  "baro_ext_peak": 5355412.211686449,
+  "P_front_diaph_max_bar": 25.04777263145088,
+  "P_rear_diaph_max_bar": 14.428775584624498,
+  "diaph_attenuation_pct": 42.39497540588815
+}

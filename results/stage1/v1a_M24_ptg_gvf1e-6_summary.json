@@ -1,0 +1,23 @@
+{
+  "run_name": "v1a_M24_ptg_gvf1e-6",
+  "num_fluids": 3,
+  "cyl_coord": false,
+  "D0_mm": 22.0,
+  "t_star_us": 728.437722189832,
+  "n_snapshots": 31,
+  "t_end_us": 44.99999999999999,
+  "tau_end": 0.06177604293297832,
+  "V_star_vap_max": 0.012061892255687984,
+  "t_V_star_vap_max_us": 44.99999999999999,
+  "V_star_void_max": 0.03352206956881285,
+  "p_min_drop_bar": 0.00020405968341641228,
+  "p_max_drop_bar": 28.029023999898882,
+  "x_cm_final_over_D0": 0.002367584589980006,
+  "Dy_max_over_D0": 1.0062401673842392,
+  "M_liq_final_frac": 0.9992641046531846,
+  "baro_int_peak": 7899.002721887215,
+  "baro_ext_peak": 3721290.1878196616,
+  "P_front_diaph_max_bar": 21.281792553721477,
+  "P_rear_diaph_max_bar": 14.72071546541987,
+  "diaph_attenuation_pct": 30.829532201009513
+}

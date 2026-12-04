@@ -1,0 +1,20 @@
+{
+  "run_name": "v1b_M40_oblate_ptg",
+  "num_fluids": 3,
+  "cyl_coord": true,
+  "D0_mm": 4.000000000000001,
+  "t_star_us": 59.007798676425494,
+  "n_snapshots": 31,
+  "t_end_us": 6.086313303669026,
+  "tau_end": 0.10314421890306169,
+  "V_star_vap_max": 0.2250961017352695,
+  "t_V_star_vap_max_us": 6.086313303669026,
+  "V_star_void_max": 0.06900407216028824,
+  "p_min_drop_bar": 2.8359468633090596e-05,
+  "p_max_drop_bar": 105.21192591491332,
+  "x_cm_final_over_D0": 0.006812662802893799,
+  "Dy_max_over_D0": 1.0916732782541938,
+  "M_liq_final_frac": 0.9978672017572093,
+  "baro_int_peak": 243.7006917425419,
+  "baro_ext_peak": 61772.67258023762
+}
