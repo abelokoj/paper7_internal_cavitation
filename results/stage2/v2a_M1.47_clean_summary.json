@@ -1,0 +1,20 @@
+{
+  "run_name": "v2a_M1.47_clean",
+  "num_fluids": 2,
+  "cyl_coord": true,
+  "D0_mm": 4.8,
+  "t_star_us": 455.10701260904284,
+  "n_snapshots": 46,
+  "t_end_us": 682.6605189135643,
+  "tau_end": 1.5,
+  "V_star_vap_max": 0.0,
+  "t_V_star_vap_max_us": 0.0,
+  "V_star_void_max": 0.7168793364591705,
+  "p_min_drop_bar": 0.22266490749684006,
+  "p_max_drop_bar": 3.6537766280114887,
+  "x_cm_final_over_D0": 1.7217557594578168,
+  "Dy_max_over_D0": 5.7363348422976665,
+  "M_liq_final_frac": 0.5423158442385881,
+  "baro_int_peak": 8.140609955150602,
+  "baro_ext_peak": 3472.2102299899343
+}

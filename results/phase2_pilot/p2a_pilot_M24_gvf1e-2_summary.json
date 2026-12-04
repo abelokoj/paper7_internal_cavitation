@@ -1,0 +1,20 @@
+{
+  "run_name": "p2a_pilot_M24_gvf1e-2",
+  "num_fluids": 3,
+  "cyl_coord": true,
+  "D0_mm": 2.0,
+  "t_star_us": 66.32013693884961,
+  "n_snapshots": 36,
+  "t_end_us": 165.80034234712403,
+  "tau_end": 2.5,
+  "V_star_vap_max": 21.908789979004286,
+  "t_V_star_vap_max_us": 165.80034234712403,
+  "V_star_void_max": 0.9131375545481925,
+  "p_min_drop_bar": 1.0132499999976736,
+  "p_max_drop_bar": 32.77644111142415,
+  "x_cm_final_over_D0": 5.438420604452889,
+  "Dy_max_over_D0": 5.106138282699263,
+  "M_liq_final_frac": 0.1860022710828829,
+  "baro_int_peak": 9.598633580360735,
+  "baro_ext_peak": 2836.885412844568
+}

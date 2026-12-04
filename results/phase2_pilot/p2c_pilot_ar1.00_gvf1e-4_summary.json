@@ -1,0 +1,20 @@
+{
+  "run_name": "p2c_pilot_ar1.00_gvf1e-4",
+  "num_fluids": 3,
+  "cyl_coord": true,
+  "D0_mm": 2.0,
+  "t_star_us": 66.32013693884961,
+  "n_snapshots": 36,
+  "t_end_us": 165.80034234712403,
+  "tau_end": 2.5,
+  "V_star_vap_max": 19.058908555343745,
+  "t_V_star_vap_max_us": 165.80034234712403,
+  "V_star_void_max": 0.9176200954078892,
+  "p_min_drop_bar": 1.0132499999960431,
+  "p_max_drop_bar": 37.514895909650775,
+  "x_cm_final_over_D0": 3.8298296931826274,
+  "Dy_max_over_D0": 5.618897722522059,
+  "M_liq_final_frac": 0.10959391510177735,
+  "baro_int_peak": 8.529956471481826,
+  "baro_ext_peak": 3134.9280083947933
+}
