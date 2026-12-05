@@ -1,0 +1,22 @@
+{
+  "run_name": "p2a_pilot_M35_gvf1e-2",
+  "num_fluids": 3,
+  "cyl_coord": true,
+  "D0_mm": 2.0,
+  "t_star_us": 35.529431509502665,
+  "n_snapshots": 36,
+  "t_end_us": 88.82357877375668,
+  "tau_end": 2.5,
+  "tau_pierce": NaN,
+  "delta_core_min_over_D0": 0.4676226859394126,
+  "V_star_vap_max": 14.991197059815127,
+  "t_V_star_vap_max_us": 88.82357877375668,
+  "V_star_void_max": 0.8914921668005465,
+  "p_min_drop_bar": 0.19183184516087454,
+  "p_max_drop_bar": 48.07721374629916,
+  "x_cm_final_over_D0": 6.710932989710818,
+  "Dy_max_over_D0": 4.063020876047154,
+  "M_liq_final_frac": 0.4519390027659938,
+  "baro_int_peak": 32.13027926822078,
+  "baro_ext_peak": 7118.131892009051
+}
