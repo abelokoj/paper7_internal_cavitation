@@ -670,11 +670,485 @@ def generate_fig2_stage1_contours_fsu(stage1_dir: str, out_dir: str) -> str:
     return out_path
 
 
+def _clean_step20_3panel(png_path: str) -> np.ndarray:
+    """Trim internal matplotlib title row from a 2808x684 3-panel step-20 snapshot."""
+    im = Image.open(png_path).convert("RGB")
+    arr = np.asarray(im)
+    # Top ~46 px contain the auto-generated matplotlib subplot titles; crop cleanly above axes top spine
+    return arr[42:, :, :]
+
+
+def generate_fig3_stage2_validation_and_ablation(
+    stage2_dir: str, phase2_dir: str, out_dir: str
+) -> Tuple[str, str]:
+    """
+    Generate verified Stage II validation & matched 2-fluid vs. 3-fluid pTg causal ablation:
+      (a) V2-A clean-droplet benchmark (M_s = 1.47) vs. Meng & Colonius (2015, 2018)
+      (b) Matched WENO3-M 2-fluid control vs. 3-fluid pTg core thinning & two-regime mass loss (M_s = 2.4)
+      (c) Causal proof across 6 decades of GVF_0: flat 2-fluid control vs. 3-fluid pTg transition
+    """
+    c_navy = "#1d3557"
+    c_crimson = "#c1121f"
+    c_teal = "#2a9d8f"
+    c_orange = "#e76f51"
+    c_slate = "#495057"
+
+    v2a_ts = _load_stage1_timeseries(stage2_dir, "v2a_M1.47_clean")
+    ctrl_ts = _load_stage1_timeseries(phase2_dir, "p2a_ctrl2f_M24_gvf1e-4")
+    ptg_ts = _load_stage1_timeseries(phase2_dir, "p2a_pilot_M24_gvf1e-4")
+
+    gvfs_2f = np.array([1e-8, 1e-4, 1e-2])
+    sums_2f = [_load_stage1_summary(phase2_dir, f"p2a_ctrl2f_M24_gvf{g}") for g in ("1e-8", "1e-4", "1e-2")]
+    gvfs_3f = np.array([1e-8, 1e-5, 1e-4, 1e-3, 1e-2])
+    sums_3f = [_load_stage1_summary(phase2_dir, f"p2a_pilot_M24_gvf{g}") for g in ("1e-8", "1e-5", "1e-4", "1e-3", "1e-2")]
+
+    fig = plt.figure(figsize=(14.4, 4.75), facecolor="white")
+    gs = gridspec.GridSpec(1, 3, figure=fig, wspace=0.28, left=0.055, right=0.985, top=0.86, bottom=0.14)
+
+    # ------------------------------------------------------------------
+    # Panel (a): V2-A Stage II Clean Benchmark vs. Meng & Colonius (2015/2018)
+    # ------------------------------------------------------------------
+    ax_a = fig.add_subplot(gs[0])
+    tau_v = v2a_ts["tau"]
+    ax_a.plot(tau_v, v2a_ts["x_cm_over_D0"], color=c_navy, linewidth=2.1, label=r"$x_{\mathrm{cm}}(\tau)/D_0$ (MFC V2-A)")
+    ax_a.plot(tau_v, v2a_ts["Dx_over_D0"], color=c_teal, linewidth=1.9, linestyle="--", label=r"Axial extent $D_x(\tau)/D_0$")
+    ax_a.plot(tau_v, v2a_ts["M_liq_frac"], color=c_orange, linewidth=1.9, linestyle="-.", label=r"Retained liquid $M_{\mathrm{liq}}/M_0$")
+
+    # Meng & Colonius (2015, 2018) reference band at tau = 1.0: x_cm/D0 in [0.60, 0.65]
+    ax_a.fill_between([0.92, 1.08], 0.60, 0.65, color=c_crimson, alpha=0.25, zorder=3)
+    ax_a.errorbar([1.0], [0.625], yerr=[0.025], fmt="D", color=c_crimson, markersize=5.5, capsize=3.5, elinewidth=1.4, label="Meng & Colonius (2015/18)", zorder=5)
+    # Mark exact V2-A value at tau = 1.0
+    i_t1 = int(np.argmin(np.abs(tau_v - 1.0)))
+    x_t1 = float(v2a_ts["x_cm_over_D0"][i_t1])
+    ax_a.annotate(
+        rf"$x_{{\mathrm{{cm}}}}(\tau{{=}}1)/D_0 = {x_t1:.3f}$" "\n(ref: $0.60$–$0.65$)",
+        xy=(1.0, x_t1),
+        xytext=(0.14, 1.30),
+        fontsize=7.6,
+        fontweight="bold",
+        color=c_navy,
+        bbox=dict(boxstyle="round,pad=0.28", fc="#f8f9fa", ec=c_navy, lw=0.8),
+        arrowprops=dict(arrowstyle="->", color=c_navy, lw=1.0, connectionstyle="arc3,rad=0.14"),
+    )
+    ax_a.annotate(
+        r"Min $D_x/D_0 = 0.502$" "\n" r"($\tau = 0.70$)",
+        xy=(0.70, 0.502),
+        xytext=(0.78, 0.14),
+        fontsize=7.3,
+        color="#0f766e",
+        bbox=dict(boxstyle="round,pad=0.22", fc="#f0fdfa", ec=c_teal, lw=0.75),
+        arrowprops=dict(arrowstyle="->", color=c_teal, lw=0.9),
+    )
+
+    ax_a.set_xlabel(r"Dimensionless breakup time $\tau = t/t^*$")
+    ax_a.set_ylabel(r"Normalized kinematics & mass fraction")
+    ax_a.set_xlim(0.0, 1.52)
+    ax_a.set_ylim(0.0, 1.85)
+    ax_a.grid(True, alpha=0.25, linewidth=0.6)
+    ax_a.legend(frameon=True, facecolor="white", framealpha=0.92, edgecolor="#dee2e6", loc="upper left", fontsize=7.2)
+    ax_a.set_title(r"$\mathbf{(a)}$ V2-A Clean Benchmark ($M_s = 1.47$)", fontsize=10.0, pad=8)
+
+    # ------------------------------------------------------------------
+    # Panel (b): Matched 2-Fluid Control vs. 3-Fluid pTg (M_s = 2.4, GVF = 1e-4)
+    # ------------------------------------------------------------------
+    ax_b = fig.add_subplot(gs[1])
+    ax_b.plot(ctrl_ts["tau"], ctrl_ts["delta_core_over_D0"], color=c_slate, linewidth=1.8, linestyle="--", label=r"2-fl Control: $\delta_{\mathrm{core}}/D_0$")
+    ax_b.plot(ptg_ts["tau"], ptg_ts["delta_core_over_D0"], color=c_navy, linewidth=2.2, label=r"3-fl $pTg$: $\delta_{\mathrm{core}}/D_0$")
+    ax_b.plot(ctrl_ts["tau"], ctrl_ts["M_liq_frac"], color=c_orange, linewidth=1.8, linestyle="--", label=r"2-fl Control: $M_{\mathrm{liq}}/M_0$")
+    ax_b.plot(ptg_ts["tau"], ptg_ts["M_liq_frac"], color=c_crimson, linewidth=2.2, label=r"3-fl $pTg$: $M_{\mathrm{liq}}/M_0$")
+
+    # Highlight two-regime physics zones
+    ax_b.axvspan(1.0, 1.80, color="#fff3cd", alpha=0.35, zorder=0)
+    ax_b.axvspan(1.80, 2.50, color="#fee2e2", alpha=0.30, zorder=0)
+    ax_b.text(1.40, 2.08, "Vapor-cushion\nbuffer", ha="center", va="top", fontsize=7.1, fontweight="bold", color="#92400e")
+    ax_b.text(2.15, 2.08, "Wake flash\nvaporization", ha="center", va="top", fontsize=7.1, fontweight="bold", color=c_crimson, bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.78))
+
+    ax_b.annotate(
+        r"Core softening: $-13.4\%$" "\n" r"($0.510$ vs. $0.589$ at $\tau=0.71$)",
+        xy=(0.71, 0.510),
+        xytext=(0.12, 0.14),
+        fontsize=7.2,
+        fontweight="bold",
+        color=c_navy,
+        bbox=dict(boxstyle="round,pad=0.24", fc="#eff6ff", ec=c_navy, lw=0.8),
+        arrowprops=dict(arrowstyle="->", color=c_navy, lw=0.95),
+    )
+
+    ax_b.set_xlabel(r"Dimensionless breakup time $\tau = t/t^*$")
+    ax_b.set_ylabel(r"$\delta_{\mathrm{core}}/D_0$  and  $M_{\mathrm{liq}}/M_0$")
+    ax_b.set_xlim(0.0, 2.52)
+    ax_b.set_ylim(0.0, 2.16)
+    ax_b.grid(True, alpha=0.25, linewidth=0.6)
+    ax_b.legend(frameon=True, facecolor="white", framealpha=0.92, edgecolor="#dee2e6", loc="upper left", fontsize=7.0)
+    ax_b.set_title(r"$\mathbf{(b)}$ Matched 2-fl vs. 3-fl $pTg$ ($M_s = 2.4$)", fontsize=10.0, pad=8)
+
+    # ------------------------------------------------------------------
+    # Panel (c): Causal Proof Across 6 Decades of GVF_0
+    # ------------------------------------------------------------------
+    ax_c = fig.add_subplot(gs[2])
+    x_2f = np.array([float(s["x_cm_final_over_D0"]) for s in sums_2f])
+    x_3f = np.array([float(s["x_cm_final_over_D0"]) for s in sums_3f])
+    dy_2f = np.array([float(s["Dy_max_over_D0"]) for s in sums_2f])
+    dy_3f = np.array([float(s["Dy_max_over_D0"]) for s in sums_3f])
+
+    ax_c.semilogx(gvfs_2f, x_2f, "s--", color=c_slate, markersize=6.0, linewidth=1.7, label=r"2-fl Control: $x_{\mathrm{cm}}(\tau{=}2.5)/D_0$")
+    ax_c.semilogx(gvfs_3f, x_3f, "o-", color=c_navy, markersize=6.5, linewidth=2.2, label=r"3-fl $pTg$: $x_{\mathrm{cm}}(\tau{=}2.5)/D_0$")
+    ax_c.semilogx(gvfs_2f, dy_2f, "^:", color=c_orange, markersize=5.8, linewidth=1.6, label=r"2-fl Control: $D_{y,\max}/D_0$")
+    ax_c.semilogx(gvfs_3f, dy_3f, "D-", color=c_teal, markersize=5.8, linewidth=2.0, label=r"3-fl $pTg$: $D_{y,\max}/D_0$")
+
+    ax_c.annotate(
+        r"$+42.6\%$ jump at" "\n" r"$\mathrm{GVF}_0 = 10^{-2}$" "\n" r"(2-fl: $0.0\%$)",
+        xy=(1e-2, x_3f[-1]),
+        xytext=(2.0e-4, 4.35),
+        fontsize=7.3,
+        fontweight="bold",
+        color=c_navy,
+        bbox=dict(boxstyle="round,pad=0.25", fc="#eff6ff", ec=c_navy, lw=0.8),
+        arrowprops=dict(arrowstyle="->", color=c_navy, lw=1.0, connectionstyle="arc3,rad=-0.15"),
+    )
+    ax_c.text(1.5e-7, 5.72, r"Spray envelope $+23$–$36\%$ wider under $pTg$", fontsize=7.1, fontweight="bold", color="#0f766e")
+
+    ax_c.set_xlabel(r"Initial gas volume fraction $\mathrm{GVF}_0$")
+    ax_c.set_ylabel(r"Normalized displacement & radial spread")
+    ax_c.set_xlim(5e-9, 2.5e-2)
+    ax_c.set_ylim(3.4, 6.15)
+    ax_c.grid(True, which="major", alpha=0.25, linewidth=0.6)
+    ax_c.legend(frameon=True, facecolor="white", framealpha=0.92, edgecolor="#dee2e6", loc="lower left", fontsize=6.9)
+    ax_c.set_title(r"$\mathbf{(c)}$ Causal $\mathrm{GVF}_0$ Ablation (WENO3-M)", fontsize=10.0, pad=8)
+
+    svg_path = os.path.join(out_dir, "fig3_stage2_validation_and_ablation.svg")
+    png_path = os.path.join(out_dir, "fig3_stage2_validation_and_ablation.png")
+    fig.savefig(svg_path)
+    fig.savefig(png_path, dpi=300)
+    plt.close(fig)
+    return svg_path, png_path
+
+
+def generate_fig4_coupled_sweepa_mach_gvf(phase2_dir: str, out_dir: str) -> Tuple[str, str]:
+    """
+    Generate Sweep A coupled (M_s, GVF_0) scaling figure across M_s = 2.4 and M_s = 3.5:
+      (a) Peak interior baroclinic vorticity vs. GVF_0 (+31.4% at M=2.4, +36.9% at M=3.5, 3.3x Mach jump)
+      (b) Core softening delta_core_min/D0 vs. GVF_0 & cavitation pressure cushioning at M_s = 3.5
+      (c) Stage II convective vs. wake-vaporization competition (M_s = 2.4 vs. M_s = 3.5 trajectories)
+    """
+    c_navy = "#1d3557"
+    c_crimson = "#c1121f"
+    c_teal = "#2a9d8f"
+    c_orange = "#e76f51"
+    c_slate = "#495057"
+
+    gvfs_24 = np.array([1e-8, 1e-5, 1e-4, 1e-3, 1e-2])
+    s_24 = [_load_stage1_summary(phase2_dir, f"p2a_pilot_M24_gvf{g}") for g in ("1e-8", "1e-5", "1e-4", "1e-3", "1e-2")]
+    gvfs_35 = np.array([1e-8, 1e-4, 1e-3, 1e-2])
+    s_35 = [_load_stage1_summary(phase2_dir, f"p2a_pilot_M35_gvf{g}") for g in ("1e-8", "1e-4", "1e-3", "1e-2")]
+    gvfs_2f = np.array([1e-8, 1e-4, 1e-2])
+    s_2f = [_load_stage1_summary(phase2_dir, f"p2a_ctrl2f_M24_gvf{g}") for g in ("1e-8", "1e-4", "1e-2")]
+
+    ts_24_lo = _load_stage1_timeseries(phase2_dir, "p2a_pilot_M24_gvf1e-8")
+    ts_24_hi = _load_stage1_timeseries(phase2_dir, "p2a_pilot_M24_gvf1e-2")
+    ts_35_lo = _load_stage1_timeseries(phase2_dir, "p2a_pilot_M35_gvf1e-8")
+    ts_35_hi = _load_stage1_timeseries(phase2_dir, "p2a_pilot_M35_gvf1e-2")
+
+    fig = plt.figure(figsize=(14.4, 4.75), facecolor="white")
+    gs = gridspec.GridSpec(1, 3, figure=fig, wspace=0.30, left=0.055, right=0.955, top=0.86, bottom=0.14)
+
+    # Panel (a): Peak interior baroclinic vorticity
+    ax_a = fig.add_subplot(gs[0])
+    b_24 = np.array([float(s["baro_int_peak"]) for s in s_24])
+    b_35 = np.array([float(s["baro_int_peak"]) for s in s_35])
+    b_2f = np.array([float(s["baro_int_peak"]) for s in s_2f])
+
+    ax_a.semilogx(gvfs_35, b_35, "o-", color=c_crimson, markersize=6.5, linewidth=2.2, label=r"$M_s = 3.5$ (3-fl $pTg$)")
+    ax_a.semilogx(gvfs_24, b_24, "s-", color=c_navy, markersize=6.0, linewidth=2.2, label=r"$M_s = 2.4$ (3-fl $pTg$)")
+    ax_a.semilogx(gvfs_2f, b_2f, "^--", color=c_slate, markersize=5.5, linewidth=1.6, label=r"$M_s = 2.4$ (2-fl Control, flat)")
+
+    ax_a.annotate(
+        r"$+36.9\%$ surge" "\n" r"($23.5 \to 32.1$)",
+        xy=(1e-2, b_35[-1]),
+        xytext=(4e-5, 31.8),
+        fontsize=7.3,
+        fontweight="bold",
+        color=c_crimson,
+        bbox=dict(boxstyle="round,pad=0.22", fc="#fff5f5", ec=c_crimson, lw=0.8),
+        arrowprops=dict(arrowstyle="->", color=c_crimson, lw=0.95),
+    )
+    ax_a.annotate(
+        r"$+31.4\%$ ($7.3 \to 9.6$)",
+        xy=(1e-2, b_24[-1]),
+        xytext=(1.2e-5, 4.2),
+        fontsize=7.3,
+        fontweight="bold",
+        color=c_navy,
+        bbox=dict(boxstyle="round,pad=0.22", fc="#eff6ff", ec=c_navy, lw=0.8),
+        arrowprops=dict(arrowstyle="->", color=c_navy, lw=0.95),
+    )
+
+    ax_a.set_xlabel(r"Initial gas volume fraction $\mathrm{GVF}_0$")
+    ax_a.set_ylabel(r"Peak interior baroclinic torque [$\mathrm{m^3/s^2}$]")
+    ax_a.set_xlim(5e-9, 2.5e-2)
+    ax_a.set_ylim(2.0, 37.5)
+    ax_a.grid(True, which="major", alpha=0.25, linewidth=0.6)
+    ax_a.legend(frameon=True, facecolor="white", framealpha=0.92, edgecolor="#dee2e6", loc="center left", fontsize=7.2)
+    ax_a.set_title(r"$\mathbf{(a)}$ Interior Baroclinic Torque Scaling", fontsize=10.0, pad=8)
+
+    # Panel (b): Core softening & cavitation pressure cushioning
+    ax_b = fig.add_subplot(gs[1])
+    dc_24 = np.array([float(s["delta_core_min_over_D0"]) for s in s_24])
+    dc_35 = np.array([float(s["delta_core_min_over_D0"]) for s in s_35])
+    dc_2f = np.array([float(s["delta_core_min_over_D0"]) for s in s_2f])
+
+    ax_b.semilogx(gvfs_2f, dc_2f, "^--", color=c_slate, markersize=5.8, linewidth=1.7, label=r"2-fl Control ($M_s=2.4$, stiff)")
+    ax_b.semilogx(gvfs_24, dc_24, "s-", color=c_navy, markersize=6.0, linewidth=2.2, label=r"3-fl $pTg$ ($M_s=2.4$)")
+    ax_b.semilogx(gvfs_35, dc_35, "o-", color=c_crimson, markersize=6.0, linewidth=2.0, label=r"3-fl $pTg$ ($M_s=3.5$)")
+
+    ax_b.set_xlabel(r"Initial gas volume fraction $\mathrm{GVF}_0$")
+    ax_b.set_ylabel(r"Minimum centerline core thickness $\delta_{\mathrm{core,min}}/D_0$")
+    ax_b.set_xlim(5e-9, 2.5e-2)
+    ax_b.set_ylim(0.435, 0.545)
+    ax_b.grid(True, which="major", alpha=0.25, linewidth=0.6)
+
+    # Twin axis showing M=3.5 cavitation pressure cushioning p_min_drop_bar
+    ax_bp = ax_b.twinx()
+    pmin_35 = np.array([float(s["p_min_drop_bar"]) for s in s_35])
+    ax_bp.semilogx(gvfs_35, pmin_35, "D:", color=c_teal, markersize=5.5, linewidth=1.7, label=r"$M_s=3.5$ $p_{\min,\mathrm{drop}}$ [bar]")
+    ax_bp.set_ylabel(r"$M_s=3.5$ $p_{\min,\mathrm{drop}}$ [bar]", color="#0f766e")
+    ax_bp.tick_params(axis="y", colors="#0f766e")
+    ax_bp.set_ylim(-0.02, 0.27)
+
+    h1, l1 = ax_b.get_legend_handles_labels()
+    h2, l2 = ax_bp.get_legend_handles_labels()
+    ax_b.legend(h1 + h2, l1 + l2, frameon=True, facecolor="white", framealpha=0.94, edgecolor="#dee2e6", loc="center left", bbox_to_anchor=(0.01, 0.56), fontsize=6.7)
+    ax_b.set_title(r"$\mathbf{(b)}$ Core Softening & Tension Cushioning", fontsize=10.0, pad=8)
+
+    # Panel (c): Convective acceleration vs. wake vaporization (M=2.4 vs. M=3.5)
+    ax_c = fig.add_subplot(gs[2])
+    ax_c.plot(ts_35_lo["tau"], ts_35_lo["x_cm_over_D0"], color=c_crimson, linewidth=2.1, label=r"$M_s=3.5$, $\mathrm{GVF}_0=10^{-8}$ ($x_{\mathrm{cm}}$)")
+    ax_c.plot(ts_35_hi["tau"], ts_35_hi["x_cm_over_D0"], color=c_orange, linewidth=1.9, linestyle="--", label=r"$M_s=3.5$, $\mathrm{GVF}_0=10^{-2}$ ($x_{\mathrm{cm}}$)")
+    ax_c.plot(ts_24_lo["tau"], ts_24_lo["x_cm_over_D0"], color=c_navy, linewidth=2.1, label=r"$M_s=2.4$, $\mathrm{GVF}_0=10^{-8}$ ($x_{\mathrm{cm}}$)")
+    ax_c.plot(ts_24_hi["tau"], ts_24_hi["x_cm_over_D0"], color=c_teal, linewidth=2.1, linestyle="-.", label=r"$M_s=2.4$, $\mathrm{GVF}_0=10^{-2}$ ($x_{\mathrm{cm}}$)")
+
+    ax_c.set_xlabel(r"Dimensionless breakup time $\tau = t/t^*$")
+    ax_c.set_ylabel(r"Center-of-mass drift $x_{\mathrm{cm}}(\tau)/D_0$")
+    ax_c.set_xlim(0.0, 2.52)
+    ax_c.set_ylim(0.0, 7.6)
+    ax_c.grid(True, alpha=0.25, linewidth=0.6)
+
+    ax_c.text(
+        0.08,
+        6.95,
+        r"$M_s=3.5$: $t^* = 35.5\ \mu$s, $M_{\mathrm{liq}} \approx 0.45$–$0.48$"
+        "\n"
+        r"$M_s=2.4$: $t^* = 66.3\ \mu$s, $M_{\mathrm{liq}} \approx 0.11$–$0.19$",
+        fontsize=7.0,
+        color="#1f2937",
+        va="top",
+        bbox=dict(boxstyle="round,pad=0.25", fc="#f8f9fa", ec="#adb5bd", lw=0.75),
+    )
+    ax_c.legend(frameon=True, facecolor="white", framealpha=0.92, edgecolor="#dee2e6", loc="upper left", bbox_to_anchor=(0.0, 0.78), fontsize=6.8)
+    ax_c.set_title(r"$\mathbf{(c)}$ Mach-Dependent Stage II Kinematics", fontsize=10.0, pad=8)
+
+    svg_path = os.path.join(out_dir, "fig4_coupled_sweepa_mach_gvf.svg")
+    png_path = os.path.join(out_dir, "fig4_coupled_sweepa_mach_gvf.png")
+    fig.savefig(svg_path)
+    fig.savefig(png_path, dpi=300)
+    plt.close(fig)
+    return svg_path, png_path
+
+
+def generate_fig5_coupled_sweepc_aspect_ratio(phase2_dir: str, out_dir: str) -> Tuple[str, str]:
+    """
+    Generate Sweep C non-spherical aspect-ratio coupling figure (M_s = 2.4, GVF_0 = 1e-4):
+      (a) Centerline max liquid alpha_l,axis(tau) showing direct core piercing at AR = 0.85 (tau=1.71) & AR = 1.20 (tau=2.29)
+      (b) Non-monotonic extremum at AR = 1.00: x_cm(tau=2.5)/D0 and peak internal pressure p_max (57.2 bar at AR=0.85!)
+      (c) Anti-correlated retained liquid M_liq vs. wake vapor volume V*_vap across AR
+    """
+    c_navy = "#1d3557"
+    c_crimson = "#c1121f"
+    c_teal = "#2a9d8f"
+    c_orange = "#e76f51"
+    c_purple = "#6a4c93"
+
+    ar_strs = ["0.75", "0.85", "1.00", "1.20"]
+    ars = np.array([0.75, 0.85, 1.00, 1.20])
+    ar_colors = [c_teal, c_crimson, c_navy, c_purple]
+    ar_labels = [r"$\mathrm{AR}=0.75$ (Oblate)", r"$\mathrm{AR}=0.85$ (Oblate)", r"$\mathrm{AR}=1.00$ (Sphere)", r"$\mathrm{AR}=1.20$ (Prolate)"]
+
+    ts_list = [_load_stage1_timeseries(phase2_dir, f"p2c_pilot_ar{a}_gvf1e-4") for a in ar_strs]
+    sum_list = [_load_stage1_summary(phase2_dir, f"p2c_pilot_ar{a}_gvf1e-4") for a in ar_strs]
+
+    fig = plt.figure(figsize=(14.4, 4.75), facecolor="white")
+    gs = gridspec.GridSpec(1, 3, figure=fig, wspace=0.32, left=0.055, right=0.955, top=0.86, bottom=0.14)
+
+    # Panel (a): Axisymmetric core piercing via centerline max liquid volume fraction
+    ax_a = fig.add_subplot(gs[0])
+    for ts, col, lab in zip(ts_list, ar_colors, ar_labels):
+        ax_a.plot(ts["tau"], ts["a1_axis_max"], color=col, linewidth=2.1, label=lab)
+
+    ax_a.axhline(0.5, color="#6c757d", linestyle=":", linewidth=1.2, label=r"Piercing threshold ($\alpha_{l,\mathrm{axis}} < 0.5$)")
+    ax_a.plot([1.714], [0.473], "o", color=c_crimson, markersize=7.0, zorder=5)
+    ax_a.plot([2.286], [0.411], "s", color=c_purple, markersize=6.5, zorder=5)
+
+    ax_a.annotate(
+        r"$\mathrm{AR}=0.85$:" "\n" r"$\tau_{\mathrm{pierce}} = 1.71$",
+        xy=(1.714, 0.473),
+        xytext=(0.75, 0.28),
+        fontsize=7.5,
+        fontweight="bold",
+        color=c_crimson,
+        bbox=dict(boxstyle="round,pad=0.22", fc="#fff5f5", ec=c_crimson, lw=0.8),
+        arrowprops=dict(arrowstyle="->", color=c_crimson, lw=1.0),
+    )
+    ax_a.annotate(
+        r"$\mathrm{AR}=1.20$:" "\n" r"$\tau_{\mathrm{pierce}} = 2.29$",
+        xy=(2.286, 0.411),
+        xytext=(1.78, 0.64),
+        fontsize=7.4,
+        fontweight="bold",
+        color=c_purple,
+        bbox=dict(boxstyle="round,pad=0.22", fc="#f5f3ff", ec=c_purple, lw=0.8),
+        arrowprops=dict(arrowstyle="->", color=c_purple, lw=1.0),
+    )
+
+    ax_a.set_xlabel(r"Dimensionless breakup time $\tau = t/t^*$")
+    ax_a.set_ylabel(r"Centerline peak liquid fraction $\max_x \alpha_l(x, 0)$")
+    ax_a.set_xlim(0.0, 2.52)
+    ax_a.set_ylim(-0.04, 1.08)
+    ax_a.grid(True, alpha=0.25, linewidth=0.6)
+    ax_a.legend(frameon=True, facecolor="white", framealpha=0.92, edgecolor="#dee2e6", loc="lower left", fontsize=6.8)
+    ax_a.set_title(r"$\mathbf{(a)}$ Aspect-Ratio Core Piercing Dynamics", fontsize=10.0, pad=8)
+
+    # Panel (b): Non-monotonic axial displacement & internal acoustic pressure focusing
+    ax_b = fig.add_subplot(gs[1])
+    x_cm_ar = np.array([float(s["x_cm_final_over_D0"]) for s in sum_list])
+    pmax_ar = np.array([float(s["p_max_drop_bar"]) for s in sum_list])
+
+    l_x = ax_b.plot(ars, x_cm_ar, "o-", color=c_navy, markersize=7.0, linewidth=2.2, label=r"$x_{\mathrm{cm}}(\tau{=}2.5)/D_0$")
+    ax_b.set_xlabel(r"Initial aspect ratio $\mathrm{AR} = a_x / b_r$")
+    ax_b.set_ylabel(r"Final center-of-mass drift $x_{\mathrm{cm}}/D_0$", color=c_navy)
+    ax_b.tick_params(axis="y", colors=c_navy)
+    ax_b.set_xlim(0.70, 1.25)
+    ax_b.set_ylim(2.8, 7.9)
+    ax_b.axvline(1.0, color="#adb5bd", linestyle="--", linewidth=1.0)
+    ax_b.grid(True, alpha=0.25, linewidth=0.6)
+
+    ax_bp = ax_b.twinx()
+    l_p = ax_bp.plot(ars, pmax_ar, "D--", color=c_crimson, markersize=6.5, linewidth=2.0, label=r"Peak internal $p_{\max,\mathrm{drop}}$ [bar]")
+    ax_bp.set_ylabel(r"Peak droplet pressure $p_{\max,\mathrm{drop}}$ [bar]", color=c_crimson)
+    ax_bp.tick_params(axis="y", colors=c_crimson)
+    ax_bp.set_ylim(10.0, 68.0)
+
+    ax_bp.annotate(
+        r"Oblate caustic peak:" "\n" r"$p_{\max} = 57.2$ bar ($+52.5\%$)",
+        xy=(0.85, 57.2),
+        xytext=(0.94, 59.0),
+        fontsize=7.2,
+        fontweight="bold",
+        color=c_crimson,
+        bbox=dict(boxstyle="round,pad=0.22", fc="#fff5f5", ec=c_crimson, lw=0.8),
+        arrowprops=dict(arrowstyle="->", color=c_crimson, lw=0.95),
+    )
+
+    lines_b = l_x + l_p
+    ax_b.legend(lines_b, [l.get_label() for l in lines_b], frameon=True, facecolor="white", framealpha=0.92, edgecolor="#dee2e6", loc="lower right", fontsize=7.0)
+    ax_b.set_title(r"$\mathbf{(b)}$ Impulse Minimum & Caustic Focusing", fontsize=10.0, pad=8)
+
+    # Panel (c): Anti-correlated liquid retention vs. wake vaporization
+    ax_c = fig.add_subplot(gs[2])
+    m_ar = np.array([float(s["M_liq_final_frac"]) for s in sum_list])
+    v_ar = np.array([float(s["V_star_vap_max"]) for s in sum_list])
+
+    l_m = ax_c.plot(ars, m_ar, "s-", color=c_teal, markersize=7.0, linewidth=2.2, label=r"Retained liquid $M_{\mathrm{liq}}(\tau{=}2.5)/M_0$")
+    ax_c.set_xlabel(r"Initial aspect ratio $\mathrm{AR} = a_x / b_r$")
+    ax_c.set_ylabel(r"Retained liquid fraction $M_{\mathrm{liq}}/M_0$", color="#0f766e")
+    ax_c.tick_params(axis="y", colors="#0f766e")
+    ax_c.set_xlim(0.70, 1.25)
+    ax_c.set_ylim(0.0, 0.54)
+    ax_c.axvline(1.0, color="#adb5bd", linestyle="--", linewidth=1.0)
+    ax_c.grid(True, alpha=0.25, linewidth=0.6)
+
+    ax_cv = ax_c.twinx()
+    l_v = ax_cv.plot(ars, v_ar, "^--", color=c_orange, markersize=6.8, linewidth=2.1, label=r"Peak wake vapor $V^*_{\mathrm{vap,max}}$")
+    ax_cv.set_ylabel(r"Peak normalized vapor volume $V^*_{\mathrm{vap,max}}$", color="#c2410c")
+    ax_cv.tick_params(axis="y", colors="#c2410c")
+    ax_cv.set_ylim(4.0, 23.0)
+
+    ax_c.annotate(
+        r"Sphere ($\mathrm{AR}=1$):" "\n" r"min $M_{\mathrm{liq}}=0.11$" "\n" r"max $V^*_{\mathrm{vap}}=19.1$",
+        xy=(1.00, 0.110),
+        xytext=(0.94, 0.015),
+        ha="center",
+        fontsize=7.1,
+        fontweight="bold",
+        color="#1f2937",
+        bbox=dict(boxstyle="round,pad=0.22", fc="#f8f9fa", ec="#6c757d", lw=0.8),
+        arrowprops=dict(arrowstyle="->", color="#495057", lw=0.95),
+    )
+
+    lines_c = l_m + l_v
+    ax_c.legend(lines_c, [l.get_label() for l in lines_c], frameon=True, facecolor="white", framealpha=0.92, edgecolor="#dee2e6", loc="upper right", fontsize=6.9)
+    ax_c.set_title(r"$\mathbf{(c)}$ Fragment Retention vs. Vaporization", fontsize=10.0, pad=8)
+
+    svg_path = os.path.join(out_dir, "fig5_coupled_sweepc_aspect_ratio.svg")
+    png_path = os.path.join(out_dir, "fig5_coupled_sweepc_aspect_ratio.png")
+    fig.savefig(svg_path)
+    fig.savefig(png_path, dpi=300)
+    plt.close(fig)
+    return svg_path, png_path
+
+
+def generate_fig6_coupled_wake_contours_fsu(phase2_dir: str, out_dir: str) -> str:
+    """
+    Compose a high-DPI 3-row x 3-column publication contour composite at step 20 (tau = 1.43):
+      (a) Spherical M_s = 2.4, GVF_0 = 1e-2 (high-GVF threshold transition)
+      (b) Oblate    M_s = 2.4, GVF_0 = 1e-4, AR = 0.85 (approaching axisymmetric core piercing at tau=1.71)
+      (c) High-Mach M_s = 3.5, GVF_0 = 1e-2 (strong bow shock, p_max = 48 bar, dense vapor wake)
+    """
+    specs = [
+        (
+            "p2a_pilot_M24_gvf1e-2",
+            r"$\mathbf{(a)}$ Spherical High-$\mathrm{GVF}_0$ ($M_s = 2.4$, $\mathrm{AR} = 1.00$, $\mathrm{GVF}_0 = 10^{-2}$, $\tau = 1.43$)",
+        ),
+        (
+            "p2c_pilot_ar0.85_gvf1e-4",
+            r"$\mathbf{(b)}$ Oblate Acoustic-Focusing Piercing ($M_s = 2.4$, $\mathrm{AR} = 0.85$, $\mathrm{GVF}_0 = 10^{-4}$, $\tau = 1.43 \to \tau_{\mathrm{pierce}} = 1.71$)",
+        ),
+        (
+            "p2a_pilot_M35_gvf1e-2",
+            r"$\mathbf{(c)}$ High-Mach Coupled Breakup ($M_s = 3.5$, $\mathrm{AR} = 1.00$, $\mathrm{GVF}_0 = 10^{-2}$, $\tau = 1.43$)",
+        ),
+    ]
+
+    imgs = [_clean_step20_3panel(os.path.join(phase2_dir, f"{name}_step20.png")) for name, _ in specs]
+
+    fig = plt.figure(figsize=(13.2, 10.6), facecolor="white")
+    gs = gridspec.GridSpec(3, 1, figure=fig, hspace=0.22, left=0.02, right=0.985, top=0.935, bottom=0.015)
+
+    for idx, ((_, title_str), im_arr) in enumerate(zip(specs, imgs)):
+        ax = fig.add_subplot(gs[idx])
+        ax.imshow(im_arr, interpolation="none")
+        ax.set_axis_off()
+        ax.text(0.004, 1.075, title_str, transform=ax.transAxes, fontsize=10.2, ha="left", va="bottom", color="#111827")
+        if idx == 0:
+            for xc, col_hdr in [
+                (0.155, r"Mixture Pressure $p$ [bar]"),
+                (0.490, r"Liquid Volume Fraction $\alpha_l$"),
+                (0.825, r"Vapor Volume Fraction $\alpha_v$"),
+            ]:
+                ax.text(xc, 1.008, col_hdr, transform=ax.transAxes, fontsize=9.2, fontweight="bold", ha="center", va="bottom", color="#1f2937")
+
+    out_path = os.path.join(out_dir, "fig6_coupled_wake_contours_fsu.png")
+    fig.savefig(out_path, dpi=300, facecolor="white", bbox_inches="tight", pad_inches=0.12)
+    plt.close(fig)
+    return out_path
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate publication figures for Paper 7 Typst manuscript.")
     parser.add_argument("--baselines-only", action="store_true", help="Generate only literature & analytical baseline figures.")
     parser.add_argument("--stage1-only", action="store_true", help="Generate only verified FSU RCC Stage I simulation figures.")
     parser.add_argument("--stage1-dir", default=os.path.join(REPO_ROOT, "results", "stage1"))
+    parser.add_argument("--stage2-dir", default=os.path.join(REPO_ROOT, "results", "stage2"))
+    parser.add_argument("--phase2-dir", default=os.path.join(REPO_ROOT, "results", "phase2_pilot"))
     parser.add_argument("--out-dir", default=os.path.join(REPO_ROOT, "manuscript", "figures"))
     args = parser.parse_args()
 
@@ -693,6 +1167,14 @@ def main() -> None:
         print(f"Generated: {f1_svg}")
         print(f"Generated: {f1_png}")
         print(f"Generated: {f2_png}")
+
+        if os.path.isdir(args.stage2_dir) and os.path.isdir(args.phase2_dir):
+            f3_svg, f3_png = generate_fig3_stage2_validation_and_ablation(args.stage2_dir, args.phase2_dir, args.out_dir)
+            f4_svg, f4_png = generate_fig4_coupled_sweepa_mach_gvf(args.phase2_dir, args.out_dir)
+            f5_svg, f5_png = generate_fig5_coupled_sweepc_aspect_ratio(args.phase2_dir, args.out_dir)
+            f6_png = generate_fig6_coupled_wake_contours_fsu(args.phase2_dir, args.out_dir)
+            for p in (f3_svg, f3_png, f4_svg, f4_png, f5_svg, f5_png, f6_png):
+                print(f"Generated: {p}")
 
 
 if __name__ == "__main__":
