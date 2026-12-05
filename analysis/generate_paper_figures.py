@@ -1142,6 +1142,160 @@ def generate_fig6_coupled_wake_contours_fsu(phase2_dir: str, out_dir: str) -> st
     return out_path
 
 
+def generate_fig7_coupled_sweepb_finite_rate(phase2_dir: str, out_dir: str) -> Tuple[str, str]:
+    """
+    Generate Sweep B finite-rate relaxation kinetics figure (M_s = 2.4, GVF_0 = 1e-4, tau_ac = 1.305 us):
+      (a) Non-monotonic acoustic-resonant extremum at Pi_rel ~ 0.77 (p_max global min 26.5 bar, V*_vap global peak 20.14 -> -84% quenching at Pi_rel = 77)
+      (b) Time histories of V*_vap(tau) across Pi_rel = 0, 0.077, 0.77, 7.7, 77 showing quenching of diffuse interfacial evaporation
+      (c) Smooth bridge of Stage II kinematics (x_cm/D_0, delta_core_min/D_0, baro_int) from instantaneous pTg (Pi_rel=0) toward frozen 2-fluid limit
+    """
+    c_navy = "#1d3557"
+    c_crimson = "#c1121f"
+    c_teal = "#2a9d8f"
+    c_orange = "#e76f51"
+    c_purple = "#6a4c93"
+    c_slate = "#495057"
+
+    tau_ac = 2.0e-3 / 1532.0  # 1.305e-6 s for Pelanti water at D0 = 2 mm
+    s_inst = _load_stage1_summary(phase2_dir, "p2a_pilot_M24_gvf1e-4")
+    s_ctrl = _load_stage1_summary(phase2_dir, "p2a_ctrl2f_M24_gvf1e-4")
+    taug_strs = ["1e-7", "1e-6", "1e-5", "1e-4"]
+    taug_vals = np.array([1e-7, 1e-6, 1e-5, 1e-4])
+    pi_vals = taug_vals / tau_ac  # [0.0766, 0.766, 7.66, 76.6]
+    s_b = [_load_stage1_summary(phase2_dir, f"p2b_M24_taug{t}") for t in taug_strs]
+
+    ts_inst = _load_stage1_timeseries(phase2_dir, "p2a_pilot_M24_gvf1e-4")
+    ts_b = [_load_stage1_timeseries(phase2_dir, f"p2b_M24_taug{t}") for t in taug_strs]
+
+    fig = plt.figure(figsize=(14.4, 4.75), facecolor="white")
+    gs = gridspec.GridSpec(1, 3, figure=fig, wspace=0.33, left=0.055, right=0.955, top=0.86, bottom=0.14)
+
+    # ------------------------------------------------------------------
+    # Panel (a): Non-monotonic acoustic resonance at Pi_rel ~ 0.77
+    # ------------------------------------------------------------------
+    ax_a = fig.add_subplot(gs[0])
+    # Place instantaneous limit (Pi=0) at left edge x=0.015 on log axis with clear tick label
+    x_plot = np.concatenate(([0.015], pi_vals))
+    pmax_all = np.array([float(s_inst["p_max_drop_bar"])] + [float(s["p_max_drop_bar"]) for s in s_b])
+    vvap_all = np.array([float(s_inst["V_star_vap_max"])] + [float(s["V_star_vap_max"]) for s in s_b])
+
+    ax_a.axvspan(0.35, 1.8, color="#fff3cd", alpha=0.45, zorder=0)
+    l_p = ax_a.semilogx(x_plot, pmax_all, "o-", color=c_crimson, markersize=6.5, linewidth=2.2, label=r"Peak internal $p_{\max,\mathrm{drop}}$ [bar]")
+    ax_a.set_xlabel(r"Relaxation timescale ratio $\Pi_{\mathrm{rel}} = \tau_g / \tau_{\mathrm{ac}}$")
+    ax_a.set_ylabel(r"Peak droplet pressure $p_{\max,\mathrm{drop}}$ [bar]", color=c_crimson)
+    ax_a.tick_params(axis="y", colors=c_crimson)
+    ax_a.set_xlim(0.01, 140.0)
+    ax_a.set_ylim(21.0, 42.5)
+    ax_a.set_xticks([0.015, 0.1, 1.0, 10.0, 100.0])
+    ax_a.set_xticklabels([r"$0$ (inst)", r"$10^{-1}$", r"$10^{0}$", r"$10^{1}$", r"$10^{2}$"])
+    ax_a.grid(True, which="major", alpha=0.25, linewidth=0.6)
+
+    ax_av = ax_a.twinx()
+    l_v = ax_av.semilogx(x_plot, vvap_all, "s--", color=c_navy, markersize=6.2, linewidth=2.1, label=r"Peak vapor volume $V^*_{\mathrm{vap,max}}$")
+    ax_av.set_ylabel(r"Peak normalized vapor volume $V^*_{\mathrm{vap,max}}$", color=c_navy)
+    ax_av.tick_params(axis="y", colors=c_navy)
+    ax_av.set_ylim(0.0, 24.5)
+
+    ax_a.annotate(
+        r"Acoustic resonance" "\n" r"($\Pi_{\mathrm{rel}} = 0.77$):" "\n" r"$p_{\max} = 26.5$ bar ($-29\%$)",
+        xy=(pi_vals[1], pmax_all[2]),
+        xytext=(0.014, 23.0),
+        fontsize=6.9,
+        fontweight="bold",
+        color=c_crimson,
+        bbox=dict(boxstyle="round,pad=0.22", fc="#fff5f5", ec=c_crimson, lw=0.8),
+        arrowprops=dict(arrowstyle="->", color=c_crimson, lw=0.95),
+    )
+    ax_av.annotate(
+        r"$-84\%$ vapor" "\nquenching",
+        xy=(pi_vals[3], vvap_all[4]),
+        xytext=(3.0, 2.2),
+        fontsize=7.0,
+        fontweight="bold",
+        color=c_navy,
+        bbox=dict(boxstyle="round,pad=0.20", fc="#eff6ff", ec=c_navy, lw=0.8),
+        arrowprops=dict(arrowstyle="->", color=c_navy, lw=0.95),
+    )
+
+    ax_a.set_xticks([0.015, 0.1, 1.0, 10.0, 100.0])
+    ax_a.set_xticklabels([r"$0$ (inst)", r"$10^{-1}$", r"$10^{0}$", r"$10^{1}$", r"$10^{2}$"])
+    lines_a = l_p + l_v
+    ax_a.legend(lines_a, [l.get_label() for l in lines_a], frameon=True, facecolor="white", framealpha=0.93, edgecolor="#dee2e6", loc="upper right", fontsize=6.7)
+    ax_a.set_title(r"$\mathbf{(a)}$ Non-Monotonic Acoustic Resonance", fontsize=10.0, pad=8)
+
+    # ------------------------------------------------------------------
+    # Panel (b): Temporal Vapor Evolution V*_vap(tau) Across Pi_rel
+    # ------------------------------------------------------------------
+    ax_b = fig.add_subplot(gs[1])
+    b_styles = [
+        (ts_inst, c_slate, "--", 1.9, r"$\Pi_{\mathrm{rel}} = 0$ (instantaneous)"),
+        (ts_b[0], c_teal, "-", 1.8, r"$\Pi_{\mathrm{rel}} = 0.077$ ($\tau_g = 10^{-7}$ s)"),
+        (ts_b[1], c_crimson, "-", 2.3, r"$\Pi_{\mathrm{rel}} = 0.77$ ($\tau_g = 10^{-6}$ s, peak)"),
+        (ts_b[2], c_orange, "-", 2.0, r"$\Pi_{\mathrm{rel}} = 7.7$ ($\tau_g = 10^{-5}$ s)"),
+        (ts_b[3], c_navy, "-", 2.2, r"$\Pi_{\mathrm{rel}} = 77$ ($\tau_g = 10^{-4}$ s, quenched)"),
+    ]
+    for ts_i, col, ls, lw, lab in b_styles:
+        ax_b.plot(ts_i["tau"], ts_i["V_star_vap"], color=col, linestyle=ls, linewidth=lw, label=lab)
+
+    ax_b.set_xlabel(r"Dimensionless breakup time $\tau = t/t^*$")
+    ax_b.set_ylabel(r"Normalized vapor volume $V^*_{\mathrm{vap}}(\tau)$")
+    ax_b.set_xlim(0.0, 2.52)
+    ax_b.set_ylim(-0.4, 22.0)
+    ax_b.grid(True, alpha=0.25, linewidth=0.6)
+    ax_b.legend(frameon=True, facecolor="white", framealpha=0.93, edgecolor="#dee2e6", loc="upper left", fontsize=6.8)
+    ax_b.set_title(r"$\mathbf{(b)}$ Kinetic Quenching of Wake Vaporization", fontsize=10.0, pad=8)
+
+    # ------------------------------------------------------------------
+    # Panel (c): Stage II Kinematics & Baroclinic Torque vs. Pi_rel
+    # ------------------------------------------------------------------
+    ax_c = fig.add_subplot(gs[2])
+    xcm_all = np.array([float(s_inst["x_cm_final_over_D0"])] + [float(s["x_cm_final_over_D0"]) for s in s_b])
+    baro_all = np.array([float(s_inst["baro_int_peak"])] + [float(s["baro_int_peak"]) for s in s_b])
+
+    ax_c.axvspan(0.35, 1.8, color="#fff3cd", alpha=0.45, zorder=0)
+    l_x = ax_c.semilogx(x_plot, xcm_all, "o-", color=c_navy, markersize=6.4, linewidth=2.1, label=r"3-fl $pTg$: $x_{\mathrm{cm}}(\tau{=}2.5)/D_0$")
+    ax_c.axhline(float(s_ctrl["x_cm_final_over_D0"]), color=c_slate, linestyle=":", linewidth=1.5, label=r"Frozen 2-fl limit ($x_{\mathrm{cm}}=4.95$)")
+    ax_c.set_xlabel(r"Relaxation timescale ratio $\Pi_{\mathrm{rel}} = \tau_g / \tau_{\mathrm{ac}}$")
+    ax_c.set_ylabel(r"Final center-of-mass drift $x_{\mathrm{cm}}/D_0$", color=c_navy)
+    ax_c.tick_params(axis="y", colors=c_navy)
+    ax_c.set_xlim(0.01, 140.0)
+    ax_c.set_ylim(3.55, 5.25)
+    ax_c.set_xticks([0.015, 0.1, 1.0, 10.0, 100.0])
+    ax_c.set_xticklabels([r"$0$ (inst)", r"$10^{-1}$", r"$10^{0}$", r"$10^{1}$", r"$10^{2}$"])
+    ax_c.grid(True, which="major", alpha=0.25, linewidth=0.6)
+
+    ax_cb = ax_c.twinx()
+    l_b = ax_cb.semilogx(x_plot, baro_all, "D--", color=c_purple, markersize=6.0, linewidth=2.0, label=r"Peak $\Omega_{\mathrm{baro,int}}$ [$\mathrm{m^3/s^2}$]")
+    ax_cb.set_ylabel(r"Peak interior baroclinic torque [$\mathrm{m^3/s^2}$]", color=c_purple)
+    ax_cb.tick_params(axis="y", colors=c_purple)
+    ax_cb.set_ylim(6.4, 9.6)
+
+    ax_cb.annotate(
+        r"Min $\Omega_{\mathrm{baro,int}} = 7.22$" "\n" r"($-15.3\%$ at $\Pi_{\mathrm{rel}} = 0.77$)",
+        xy=(pi_vals[1], baro_all[2]),
+        xytext=(3.2, 8.25),
+        fontsize=6.9,
+        fontweight="bold",
+        color=c_purple,
+        bbox=dict(boxstyle="round,pad=0.20", fc="#f5f3ff", ec=c_purple, lw=0.8),
+        arrowprops=dict(arrowstyle="->", color=c_purple, lw=0.95),
+    )
+
+    ax_c.set_xticks([0.015, 0.1, 1.0, 10.0, 100.0])
+    ax_c.set_xticklabels([r"$0$ (inst)", r"$10^{-1}$", r"$10^{0}$", r"$10^{1}$", r"$10^{2}$"])
+    h1, lb1 = ax_c.get_legend_handles_labels()
+    h2, lb2 = ax_cb.get_legend_handles_labels()
+    ax_c.legend(h1 + h2, lb1 + lb2, frameon=True, facecolor="white", framealpha=0.93, edgecolor="#dee2e6", loc="upper left", bbox_to_anchor=(0.01, 0.88), fontsize=6.6)
+    ax_c.set_title(r"$\mathbf{(c)}$ Stage II Drift & Baroclinic Bridge", fontsize=10.0, pad=8)
+
+    svg_path = os.path.join(out_dir, "fig7_coupled_sweepb_finite_rate.svg")
+    png_path = os.path.join(out_dir, "fig7_coupled_sweepb_finite_rate.png")
+    fig.savefig(svg_path)
+    fig.savefig(png_path, dpi=300)
+    plt.close(fig)
+    return svg_path, png_path
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate publication figures for Paper 7 Typst manuscript.")
     parser.add_argument("--baselines-only", action="store_true", help="Generate only literature & analytical baseline figures.")
@@ -1173,7 +1327,8 @@ def main() -> None:
             f4_svg, f4_png = generate_fig4_coupled_sweepa_mach_gvf(args.phase2_dir, args.out_dir)
             f5_svg, f5_png = generate_fig5_coupled_sweepc_aspect_ratio(args.phase2_dir, args.out_dir)
             f6_png = generate_fig6_coupled_wake_contours_fsu(args.phase2_dir, args.out_dir)
-            for p in (f3_svg, f3_png, f4_svg, f4_png, f5_svg, f5_png, f6_png):
+            f7_svg, f7_png = generate_fig7_coupled_sweepb_finite_rate(args.phase2_dir, args.out_dir)
+            for p in (f3_svg, f3_png, f4_svg, f4_png, f5_svg, f5_png, f6_png, f7_svg, f7_png):
                 print(f"Generated: {p}")
 
 
