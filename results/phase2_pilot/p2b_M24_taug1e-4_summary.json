@@ -1,0 +1,22 @@
+{
+  "run_name": "p2b_M24_taug1e-4",
+  "num_fluids": 3,
+  "cyl_coord": true,
+  "D0_mm": 2.0,
+  "t_star_us": 66.32013693884961,
+  "n_snapshots": 36,
+  "t_end_us": 165.80034234712403,
+  "tau_end": 2.5,
+  "tau_pierce": NaN,
+  "delta_core_min_over_D0": 0.47572037856403776,
+  "V_star_vap_max": 3.112258440272076,
+  "t_V_star_vap_max_us": 165.80034234712403,
+  "V_star_void_max": 0.9230054298911065,
+  "p_min_drop_bar": 1.0132499999960431,
+  "p_max_drop_bar": 30.077402686602134,
+  "x_cm_final_over_D0": 4.008664812190104,
+  "Dy_max_over_D0": 5.009695919603986,
+  "M_liq_final_frac": 0.11803941003566805,
+  "baro_int_peak": 7.309771136297888,
+  "baro_ext_peak": 2818.9986964683294
+}
