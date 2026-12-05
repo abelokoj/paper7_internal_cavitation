@@ -210,6 +210,17 @@ case "${PHASE}" in
         done
         ;;
 
+    phase2_m35_retry)
+        # Re-run the 3 M_s=3.5 jobs that hit UCX TCP hang on hpc-d35-* nodes (~1.2h each with UCX_TLS=sm,self)
+        extra_g=(-A genacc_q -p genacc_q -N 1 --ntasks-per-node=16 -t 12:00:00 --mem=32G)
+        for gvf in 1e-4 1e-3 1e-2; do
+            submit_job "p2a_pilot_M35_gvf${gvf}" \
+                "cases/coupled_stage1_2/coupled_2d_axisym.py" \
+                "--mach 3.5 --d-mm 2.0 --gvf ${gvf} --tau-end 2.5 --cells-per-d 120 --n-saves 35 --mode 3fluid_ptg --model-eqns 3" \
+                "${extra_g[@]}"
+        done
+        ;;
+
     phase2_sweepa)
         # Full Sweep A (12 runs): Continuous Stage I -> II across GVF_0 and Mach (2D axisymmetric 3-fluid pTg)
         # Grid: 1101 x 441 = 485,541 cells @ 41 snapshots (--n-saves 40) -> ~2.35 GB/run (~28.2 GB total; use $SCRATCH)
@@ -258,7 +269,7 @@ case "${PHASE}" in
         ;;
 
     *)
-        echo "Unknown phase '${PHASE}'. Use: smoke | phase1_stage1 | phase1_stage1_ptg | phase1_stage1_ptg_retry | phase1_stage1_cav | phase1_v2a | phase1_stage2 | phase1 | phase2_sweepa_pilot | phase2_sweepc_pilot | phase2_controls_and_m35 | phase2_sweepa | phase2_sweepc | phase2_hero3d"
+        echo "Unknown phase '${PHASE}'. Use: smoke | phase1_stage1 | phase1_stage1_ptg | phase1_stage1_ptg_retry | phase1_stage1_cav | phase1_v2a | phase1_stage2 | phase1 | phase2_sweepa_pilot | phase2_sweepc_pilot | phase2_controls_and_m35 | phase2_m35_retry | phase2_sweepa | phase2_sweepc | phase2_hero3d"
         exit 1
         ;;
 esac

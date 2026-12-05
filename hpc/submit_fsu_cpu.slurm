@@ -63,6 +63,11 @@ NNODES="${SLURM_NNODES:-1}"
 NTASKS="${SLURM_NTASKS:-1}"
 TPN="$(( NTASKS / NNODES ))"
 
+# Single-node MPI: avoid UCX TCP socket hangs seen on hpc-d35-* nodes by using shared-memory + self only
+if [[ "${NNODES}" -eq 1 ]]; then
+    export UCX_TLS="${UCX_TLS:-sm,self}"
+fi
+
 cd "${MFC_DIR}"
 ./mfc.sh run "${RUN_ROOT}/case.json" \
     --no-build \
