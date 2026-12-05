@@ -240,6 +240,9 @@ def analyze_run(
             dV = 2.0 * DX * DY
 
         p = flds["pres"]
+        if step > 0 and not np.any(p > 0.0):
+            print(f"[WARN] Skipping empty/unflushed Silo snapshot step={step} in {run_dir}")
+            continue
         u = flds["vel1"]
         a1 = flds["alpha1"]
         ar1 = flds["alpha_rho1"]
