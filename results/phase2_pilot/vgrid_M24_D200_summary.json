@@ -1,0 +1,22 @@
+{
+  "run_name": "vgrid_M24_D200",
+  "num_fluids": 3,
+  "cyl_coord": true,
+  "D0_mm": 2.0,
+  "t_star_us": 66.32013693884961,
+  "n_snapshots": 31,
+  "t_end_us": 132.64027387769923,
+  "tau_end": 2.0,
+  "tau_pierce": NaN,
+  "delta_core_min_over_D0": 0.294932296653066,
+  "V_star_vap_max": 2.856074849300122,
+  "t_V_star_vap_max_us": 132.64027387769923,
+  "V_star_void_max": 0.8468638568036122,
+  "p_min_drop_bar": 0.785361290340042,
+  "p_max_drop_bar": 17.975973615717407,
+  "x_cm_final_over_D0": 4.018796517061435,
+  "Dy_max_over_D0": 4.737365698545224,
+  "M_liq_final_frac": 0.5397822527807327,
+  "baro_int_peak": 10.717271845767652,
+  "baro_ext_peak": 4655.755967716734
+}
