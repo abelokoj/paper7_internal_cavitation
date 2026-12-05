@@ -1,0 +1,22 @@
+{
+  "run_name": "vgrid_M24_D80",
+  "num_fluids": 3,
+  "cyl_coord": true,
+  "D0_mm": 2.0,
+  "t_star_us": 66.32013693884961,
+  "n_snapshots": 31,
+  "t_end_us": 132.64027387769923,
+  "tau_end": 2.0,
+  "tau_pierce": 2.0,
+  "delta_core_min_over_D0": 0.14612456950336128,
+  "V_star_vap_max": 6.503307498221613,
+  "t_V_star_vap_max_us": 132.64027387769923,
+  "V_star_void_max": 0.9068794227227193,
+  "p_min_drop_bar": 1.0132499999960431,
+  "p_max_drop_bar": 15.110992896652503,
+  "x_cm_final_over_D0": 4.283943064576774,
+  "Dy_max_over_D0": 4.337200073777211,
+  "M_liq_final_frac": 0.3743680660814406,
+  "baro_int_peak": 7.457304775903037,
+  "baro_ext_peak": 2458.531951359106
+}

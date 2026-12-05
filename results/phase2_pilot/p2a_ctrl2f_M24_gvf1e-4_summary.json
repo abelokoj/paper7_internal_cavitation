@@ -1,0 +1,22 @@
+{
+  "run_name": "p2a_ctrl2f_M24_gvf1e-4",
+  "num_fluids": 2,
+  "cyl_coord": true,
+  "D0_mm": 2.0,
+  "t_star_us": 56.59290951589635,
+  "n_snapshots": 36,
+  "t_end_us": 141.48227378974087,
+  "tau_end": 2.5,
+  "tau_pierce": NaN,
+  "delta_core_min_over_D0": 0.5225449991989617,
+  "V_star_vap_max": 0.0,
+  "t_V_star_vap_max_us": 0.0,
+  "V_star_void_max": 0.8895846879761924,
+  "p_min_drop_bar": -1.7667811398819968,
+  "p_max_drop_bar": 20.590300278450965,
+  "x_cm_final_over_D0": 4.954043360234733,
+  "Dy_max_over_D0": 4.141341883413064,
+  "M_liq_final_frac": 0.11617603995997579,
+  "baro_int_peak": 14.6053079738969,
+  "baro_ext_peak": 3761.664181708101
+}
