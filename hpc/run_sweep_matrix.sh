@@ -12,6 +12,7 @@
 #   bash hpc/run_sweep_matrix.sh phase2_sweepa_pilot cpu --dry-run # 5-run storage-safe Sweep A pilot (cells/D=120, ~3.7-5 GB total)
 #   bash hpc/run_sweep_matrix.sh phase2_sweepc_pilot cpu --dry-run # 4-run storage-safe Sweep C pilot (cells/D=120, ~3.0-4 GB total)
 #   bash hpc/run_sweep_matrix.sh phase2_controls_and_m35 cpu       # 10-run core IJMF completion (V2-A M=2.4, 2f controls, D80/D200 grid conv, M=3.5 Sweep A)
+#   bash hpc/run_sweep_matrix.sh phase2_sweepb cpu                 # 4-run parallel Sweep B finite-rate relaxation (tau_g=1e-7..1e-4 s via PAPER7_TAU_G)
 #   bash hpc/run_sweep_matrix.sh phase2_sweepa cpu                 # Full 12-run Sweep A on genacc_q (cells/D=200, n_saves=40, ~28 GB)
 #   bash hpc/run_sweep_matrix.sh phase2_sweepa gpu                 # Full Sweep A on backfill2 GPUs (4h)
 #   bash hpc/run_sweep_matrix.sh phase2_sweepc cpu                 # Full 8-run Sweep C (oblate/prolate, cells/D=200, n_saves=40, ~19 GB)
@@ -221,6 +222,25 @@ case "${PHASE}" in
         done
         ;;
 
+    phase2_sweepb)
+        # Sweep B: 4 parallel finite-rate kinetic relaxation runs at M_s = 2.4, GVF_0 = 1e-4, cells/D = 120, tau = 2.5
+        # Requires ONE incremental simulation rebuild after: python3 hpc/apply_finite_rate_patch.py --apply
+        # Spans Pi_rel = tau_g / tau_ac ~ 0.077, 0.77, 7.7, 77 (bracketing completed Pi_rel=0 and 2f Pi_rel->inf)
+        extra_b=(-A genacc_q -p genacc_q -N 1 --ntasks-per-node=16 -t 12:00:00 --mem=32G)
+        for taug in 1e-7 1e-6 1e-5 1e-4; do
+            name="p2b_M24_taug${taug}"
+            script="cases/coupled_stage1_2/coupled_2d_axisym.py"
+            args="--mach 2.4 --d-mm 2.0 --gvf 1e-4 --tau-end 2.5 --cells-per-d 120 --n-saves 35 --mode 3fluid_ptg --model-eqns 3"
+            cmd=(sbatch "${extra_b[@]}" --job-name="${name}" --export="ALL,CASE_SCRIPT=${script},CASE_ARGS=${args},RUN_NAME=${name},PAPER7_TAU_G=${taug}" "${SLURM_SCRIPT}")
+            if [[ "${DRY_RUN}" == "--dry-run" ]]; then
+                echo "[DRY-RUN] ${cmd[*]}"
+            else
+                echo "[SUBMIT] ${name} (PAPER7_TAU_G=${taug})"
+                "${cmd[@]}"
+            fi
+        done
+        ;;
+
     phase2_sweepa)
         # Full Sweep A (12 runs): Continuous Stage I -> II across GVF_0 and Mach (2D axisymmetric 3-fluid pTg)
         # Grid: 1101 x 441 = 485,541 cells @ 41 snapshots (--n-saves 40) -> ~2.35 GB/run (~28.2 GB total; use $SCRATCH)
@@ -269,7 +289,7 @@ case "${PHASE}" in
         ;;
 
     *)
-        echo "Unknown phase '${PHASE}'. Use: smoke | phase1_stage1 | phase1_stage1_ptg | phase1_stage1_ptg_retry | phase1_stage1_cav | phase1_v2a | phase1_stage2 | phase1 | phase2_sweepa_pilot | phase2_sweepc_pilot | phase2_controls_and_m35 | phase2_m35_retry | phase2_sweepa | phase2_sweepc | phase2_hero3d"
+        echo "Unknown phase '${PHASE}'. Use: smoke | phase1_stage1 | phase1_stage1_ptg | phase1_stage1_ptg_retry | phase1_stage1_cav | phase1_v2a | phase1_stage2 | phase1 | phase2_sweepa_pilot | phase2_sweepc_pilot | phase2_controls_and_m35 | phase2_m35_retry | phase2_sweepb | phase2_sweepa | phase2_sweepc | phase2_hero3d"
         exit 1
         ;;
 esac

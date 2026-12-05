@@ -36,24 +36,78 @@ ANCHOR = (
     "                        if (.not. ptg_conv) call s_infinite_pt_relaxation_k(j, k, l, 2, pS, p_infpT, q_cons_vf, rhoe, TS)\n"
 )
 
+DECL_ANCHOR = "    integer, parameter  :: vp = 2                       !< index for the vapor phase of the reacting fluid\n"
+INIT_ANCHOR = (
+    "    impure subroutine s_initialize_phasechange_module\n"
+    "\n"
+    "    end subroutine s_initialize_phasechange_module\n"
+)
+LOOP_ANCHOR = (
+    "        !> Generic loop iterators\n"
+    "        integer :: i, j, k, l\n"
+)
+PRELOOP_ANCHOR = "        ! starting equilibrium solver\n"
+
 MARKER = "! [PAPER7_FINITE_RATE_PTG]"
 
 
-def build_replacement(tau_g: float) -> str:
+def build_env_decl() -> str:
+    return (
+        DECL_ANCHOR
+        + f"    {MARKER}_DECL\n"
+        + "    real(wp) :: p7_tau_g = 0.0_wp                       !< Paper 7 runtime finite-rate relaxation timescale [s]\n"
+    )
+
+
+def build_env_init() -> str:
+    return (
+        "    impure subroutine s_initialize_phasechange_module\n"
+        f"        {MARKER}_INIT\n"
+        "        character(len=64) :: p7_env_buf\n"
+        "        integer :: p7_env_stat, p7_io_stat\n"
+        "        real(wp) :: p7_val\n"
+        "        p7_tau_g = 0.0_wp\n"
+        "        call get_environment_variable('PAPER7_TAU_G', p7_env_buf, status=p7_env_stat)\n"
+        "        if (p7_env_stat == 0 .and. len_trim(p7_env_buf) > 0) then\n"
+        "            read (p7_env_buf, *, iostat=p7_io_stat) p7_val\n"
+        "            if (p7_io_stat == 0 .and. p7_val > 0.0_wp) p7_tau_g = p7_val\n"
+        "        end if\n"
+        "        if (proc_rank == 0) then\n"
+        "            if (p7_tau_g > 0.0_wp) then\n"
+        "                print '(A,ES12.4,A)', ' [PAPER7] Finite-rate pTg enabled: tau_g = ', p7_tau_g, ' s'\n"
+        "            else\n"
+        "                print '(A)', ' [PAPER7] Instantaneous pTg equilibrium active (PAPER7_TAU_G unset or <= 0)'\n"
+        "            end if\n"
+        "        end if\n"
+        "    end subroutine s_initialize_phasechange_module\n"
+    )
+
+
+def build_env_preloop() -> str:
+    return (
+        "        ! starting equilibrium solver\n"
+        f"        {MARKER}_FRAC\n"
+        "        if (p7_tau_g > 0.0_wp) then\n"
+        "            p7_relax_frac = 1.0_wp - exp(-dt / p7_tau_g)\n"
+        "        else\n"
+        "            p7_relax_frac = 1.0_wp\n"
+        "        end if\n"
+    )
+
+
+def build_replacement_env() -> str:
     return (
         "                        call s_infinite_ptg_relaxation_k(j, k, l, pS, rhoe, q_cons_vf, TS, ptg_conv)\n"
         f"                        {MARKER}\n"
-        f"                        if (ptg_conv .and. ({tau_g:.6e}_wp > 0.0_wp)) then\n"
-        f"                            q_cons_vf(lp + eqn_idx%cont%beg - 1)%sf(j, k, l) = m1 + &\n"
-        f"                                & (1.0_wp - exp(-dt / {tau_g:.6e}_wp)) * &\n"
-        f"                                & (q_cons_vf(lp + eqn_idx%cont%beg - 1)%sf(j, k, l) - m1)\n"
-        f"                            q_cons_vf(vp + eqn_idx%cont%beg - 1)%sf(j, k, l) = rM - &\n"
-        f"                                & q_cons_vf(lp + eqn_idx%cont%beg - 1)%sf(j, k, l)\n"
+        "                        if (p7_tau_g > 0.0_wp) then\n"
+        "                            q_cons_vf(lp + eqn_idx%cont%beg - 1)%sf(j, k, l) = m1 + &\n"
+        "                                & p7_relax_frac * (q_cons_vf(lp + eqn_idx%cont%beg - 1)%sf(j, k, l) - m1)\n"
+        "                            q_cons_vf(vp + eqn_idx%cont%beg - 1)%sf(j, k, l) = rM - &\n"
+        "                                & q_cons_vf(lp + eqn_idx%cont%beg - 1)%sf(j, k, l)\n"
+        "                            call s_infinite_pt_relaxation_k(j, k, l, 2, pS, p_infpT, q_cons_vf, rhoe, TS)\n"
+        "                        else if (.not. ptg_conv) then\n"
         "                            call s_infinite_pt_relaxation_k(j, k, l, 2, pS, p_infpT, q_cons_vf, rhoe, TS)\n"
         "                        end if\n"
-        "\n"
-        "                        ! Unconverged pTg; solve pT equilibrium again for the final masses\n"
-        "                        if (.not. ptg_conv) call s_infinite_pt_relaxation_k(j, k, l, 2, pS, p_infpT, q_cons_vf, rhoe, TS)\n"
     )
 
 
@@ -100,15 +154,18 @@ def main() -> int:
         return 0
 
     with open(TARGET_FILE, "r", encoding="utf-8") as fh:
-        content = fh.read()
+        content = fh.read().replace("\r\n", "\n")
 
     if args.check:
-        ok_a = (ANCHOR in content) or (MARKER in content)
+        anchors_ok = all(
+            (a in content) or (MARKER in content)
+            for a in (DECL_ANCHOR, INIT_ANCHOR, LOOP_ANCHOR, PRELOOP_ANCHOR, ANCHOR)
+        )
         ok_s = (STALL_ANCHOR in content) or (STALL_MARKER in content)
-        if not (ok_a and ok_s):
+        if not (anchors_ok and ok_s):
             print("[ERROR] Expected anchor(s) not found in m_phase_change.fpp.", file=sys.stderr)
             return 1
-        print("[OK] Both finite-rate and pTg stall-guard anchors verified in m_phase_change.fpp.")
+        print("[OK] All runtime finite-rate and pTg stall-guard anchors verified in m_phase_change.fpp.")
         return 0
 
     patched = content
@@ -121,17 +178,26 @@ def main() -> int:
 
     if args.apply:
         if MARKER in patched:
-            print("[INFO] Finite-rate pTg patch already present; use --revert to change --tau-g.")
+            print("[INFO] Runtime finite-rate pTg patch already present (set PAPER7_TAU_G env var at runtime).")
         else:
-            if ANCHOR not in patched:
-                print("[ERROR] Expected finite-rate anchor not found in m_phase_change.fpp.", file=sys.stderr)
-                return 1
-            patched = patched.replace(ANCHOR, build_replacement(args.tau_g), 1)
-            print(f"[OK] Applied finite-rate pTg patch (tau_g = {args.tau_g:.3e} s).")
+            for a in (DECL_ANCHOR, INIT_ANCHOR, LOOP_ANCHOR, PRELOOP_ANCHOR, ANCHOR):
+                if a not in patched:
+                    print(f"[ERROR] Missing anchor in m_phase_change.fpp: {a.splitlines()[0]}", file=sys.stderr)
+                    return 1
+            patched = patched.replace(DECL_ANCHOR, build_env_decl(), 1)
+            patched = patched.replace(INIT_ANCHOR, build_env_init(), 1)
+            patched = patched.replace(
+                LOOP_ANCHOR,
+                LOOP_ANCHOR + "        real(wp) :: p7_relax_frac         !< Paper 7 finite-rate blend 1 - exp(-dt/tau_g)\n",
+                1,
+            )
+            patched = patched.replace(PRELOOP_ANCHOR, build_env_preloop(), 1)
+            patched = patched.replace(ANCHOR, build_replacement_env(), 1)
+            print("[OK] Applied runtime PAPER7_TAU_G finite-rate pTg patch (set PAPER7_TAU_G=<seconds> per job).")
 
-    with open(TARGET_FILE, "w", encoding="utf-8") as fh:
+    with open(TARGET_FILE, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(patched)
-    print(f"     Updated {TARGET_FILE}. Rebuild MFC simulation target before running.")
+    print(f"     Updated {TARGET_FILE}. Rebuild MFC simulation target (-t simulation) before running.")
     return 0
 
 

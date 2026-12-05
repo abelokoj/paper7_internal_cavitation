@@ -42,6 +42,7 @@ echo "Account/Partition: ${SLURM_JOB_ACCOUNT:-genacc_q} / ${SLURM_JOB_PARTITION:
 echo "Case: ${CASE_SCRIPT} ${CASE_ARGS}"
 echo "Workdir: ${RUN_ROOT}"
 echo "MPI Ranks: ${SLURM_NTASKS:-1}"
+echo "PAPER7_TAU_G: ${PAPER7_TAU_G:-0 (instantaneous)}"
 
 export HDF5_ROOT="${MFC_DIR}/build/install/hdf5"
 export HDF5_DIR="${MFC_DIR}/build/install/hdf5/cmake"
