@@ -124,11 +124,11 @@ def generate_fig1_stage1_baselines(out_dir: str) -> List[str]:
     mus = np.array([r["mu"] for r in finite_rows])
     atts = np.array([r["att_pct"] for r in finite_rows])
 
-    ax0.semilogx(mus, atts, "o-", color=PALETTE[4], ms=4.2, mfc="white", mew=1.0,
+    ax0.semilogx(mus, atts, "o-", color=PALETTE[0], ms=4.2, mfc="white", mew=1.0,
                  label=r"Damianos (2026), $\mathrm{GVF}_0=10^{-3}$")
     ax0.axhline(SEMBIAN_2016_EXP["M2.4"]["attenuation_pct"], color=PALETTE[1], ls="--",
                 label=r"Sembian (2016) exp. ($59.7\%$)")
-    ax0.axhline(inf_row["att_pct"], color=PALETTE[10], ls=":",
+    ax0.axhline(inf_row["att_pct"], color=PALETTE[3], ls=":",
                 label=r"Equilibrium $\mu\to\infty$ ($49.7\%$)")
     ax0.set_xlim(mus.min() * 0.7, mus.max() * 1.4)
     ax0.set_ylim(30.0, 68.0)
@@ -144,7 +144,7 @@ def generate_fig1_stage1_baselines(out_dir: str) -> List[str]:
     vu_vals = np.array([r["Vu_star"] * 1e4 for r in VALERAS_2026_TABLE1])
     vd_vals = np.array([r["Vd_star"] * 1e4 for r in VALERAS_2026_TABLE1])
 
-    ax1.plot(ms_vals, vu_vals, "s-", color=PALETTE[4], ms=4.2, mfc="white", mew=1.0,
+    ax1.plot(ms_vals, vu_vals, "s-", color=PALETTE[0], ms=4.2, mfc="white", mew=1.0,
              label="Undistorted raindrop")
     ax1.plot(ms_vals, vd_vals, "o--", color=PALETTE[1], ms=4.2,
              label="KH-perturbed surface")
@@ -166,7 +166,7 @@ def generate_fig1_stage1_baselines(out_dir: str) -> List[str]:
         x_cusps.append(xc)
     x_cusps_arr = np.asarray(x_cusps)
 
-    ax2.plot(m_grid, x_cusps_arr, color=PALETTE[4], label=r"$x_{\mathrm{cusp}}/a = n/(3n-1)$")
+    ax2.plot(m_grid, x_cusps_arr, color=PALETTE[0], label=r"$x_{\mathrm{cusp}}/a = n/(3n-1)$")
     ax2.axvline(1.7, color=PALETTE[1], ls="--", label=r"Hetero. inception threshold ($M_s \approx 1.7$)")
     ax2.axvline(2.4, color=PALETTE[2], ls=":", label=r"Primary baseline ($M_s = 2.4$)")
     tight_limits(ax2, m_grid, x_cusps_arr, pad_y=0.08)
@@ -206,7 +206,7 @@ def generate_fig2_khrt_coupling_model(out_dir: str) -> List[str]:
                 label=r"Young (2026) piercing ($\tau \approx 0.6$ to $1.1$)")
     ax0.fill_between(tau, h_low / D0, h_hi / D0, color=FILL_PALETTE[0], alpha=0.45, lw=0,
                      label=r"KHRT band ($\alpha_b \in [0.02, 0.08]$)")
-    ax0.plot(tau, h_mid / D0, color=PALETTE[4], label=r"Clean KHRT ($\alpha_b = 0.05$)")
+    ax0.plot(tau, h_mid / D0, color=PALETTE[0], label=r"Clean KHRT ($\alpha_b = 0.05$)")
     ax0.plot(tau, delta_over_d, "--", color=PALETTE[1], label=r"Flattened core $\delta(\tau)/d_0$")
     tight_limits(ax0, tau)
     ax0.set_ylim(0.0, 1.15)
@@ -218,7 +218,7 @@ def generate_fig2_khrt_coupling_model(out_dir: str) -> List[str]:
 
     # Panel (b): Cavitation inertia-reduction hypothesis
     void_fracs = [0.0, 0.10, 0.25, 0.40]
-    cols = [PALETTE[4], PALETTE[2], PALETTE[9], PALETTE[1]]
+    cols = [PALETTE[0], PALETTE[1], PALETTE[2], PALETTE[4]]
     lss = ["-", "-.", ":", "-"]
     for vf, col, ls in zip(void_fracs, cols, lss):
         a_eff = a_clean / max(0.1, 1.0 - vf)
@@ -286,26 +286,26 @@ def generate_fig1_stage1_validation_fsu(stage1_dir: str, out_dir: str) -> List[s
     all_pr = float(all_v1a["P_rear_diaph_max_bar"])
     all_att = float(all_v1a["diaph_attenuation_pct"])
 
-    ax_ap.axhline(dam_inf["P5_bar"], color=PALETTE[10], ls=":", lw=0.9, zorder=1)
-    ax_ap.axhline(dam_inf["P18_bar"], color=PALETTE[10], ls=":", lw=0.9, zorder=1)
+    ax_ap.axhline(dam_inf["P5_bar"], color=PALETTE[3], ls=":", lw=0.9, zorder=1)
+    ax_ap.axhline(dam_inf["P18_bar"], color=PALETTE[3], ls=":", lw=0.9, zorder=1)
     ax_ap.axhline(sem_m24["P_front_5mm_bar"], color=PALETTE[1], ls="--", lw=0.85, zorder=1)
     ax_ap.axhline(sem_m24["P_rear_18mm_bar"], color=PALETTE[1], ls="--", lw=0.85, zorder=1)
 
-    ax_ap.semilogx(ptg_gvfs, ptg_pf, "o-", color=PALETTE[4], ms=3.8, label=r"3-fl $pTg$: $P_5$ / $P_{18}$", zorder=4)
-    ax_ap.semilogx(ptg_gvfs, ptg_pr, "o--", color=PALETTE[4], ms=3.8, mfc="white", mew=1.0, zorder=4)
+    ax_ap.semilogx(ptg_gvfs, ptg_pf, "o-", color=PALETTE[0], ms=3.8, label=r"3-fl $pTg$: $P_5$ / $P_{18}$", zorder=4)
+    ax_ap.semilogx(ptg_gvfs, ptg_pr, "o--", color=PALETTE[0], ms=3.8, mfc="white", mew=1.0, zorder=4)
     ax_ap.semilogx(kap_gvfs, kap_pf, "s-", color=PALETTE[2], ms=3.6, label=r"2-fl Kapila", zorder=3)
     ax_ap.semilogx(kap_gvfs, kap_pr, "s--", color=PALETTE[2], ms=3.6, mfc="white", mew=1.0, zorder=3)
-    ax_ap.semilogx([1e-6], [all_pf], "^", color=PALETTE[9], ms=4.5, label=r"2-fl Allaire", zorder=4)
-    ax_ap.semilogx([1e-6], [all_pr], "^", color=PALETTE[9], ms=4.5, mfc="white", mew=1.0, zorder=4)
-    ax_ap.scatter([1e-3, 1e-3], [ptg_pf[2], ptg_pr[2]], s=65, facecolors="none", edgecolors=PALETTE[9], lw=1.3, zorder=5)
+    ax_ap.semilogx([1e-6], [all_pf], "^", color=PALETTE[5], ms=4.5, label=r"2-fl Allaire", zorder=4)
+    ax_ap.semilogx([1e-6], [all_pr], "^", color=PALETTE[5], ms=4.5, mfc="white", mew=1.0, zorder=4)
+    ax_ap.scatter([1e-3, 1e-3], [ptg_pf[2], ptg_pr[2]], s=65, facecolors="none", edgecolors=PALETTE[6], lw=1.3, zorder=5)
     ax_ap.annotate(
         rf"$20.87 / 10.56$ bar",
         xy=(1e-3, ptg_pr[2]),
         xytext=(2.2e-6, 2.2),
         fontsize=6.5,
-        color=PALETTE[9],
-        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[9], lw=0.6),
-        arrowprops=dict(arrowstyle="->", color=PALETTE[9], lw=0.8),
+        color=PALETTE[6],
+        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[6], lw=0.6),
+        arrowprops=dict(arrowstyle="->", color=PALETTE[6], lw=0.8),
         zorder=6,
     )
     ax_ap.set_ylim(0.0, 32.0)
@@ -317,23 +317,23 @@ def generate_fig1_stage1_validation_fsu(stage1_dir: str, out_dir: str) -> List[s
     ax_ap.legend(loc="upper right", fontsize=5.9, handlelength=1.4, borderpad=0.25, labelspacing=0.18)
     subcaption(ax_ap, r"(a) V1-A validation ($M_s=2.4$, $D_0=22\;\mathrm{mm}$)", fontsize=9.2)
 
-    ax_aa.axhline(dam_inf["att_pct"], color=PALETTE[10], ls=":", lw=1.0,
+    ax_aa.axhline(dam_inf["att_pct"], color=PALETTE[3], ls=":", lw=1.0,
                   label=rf"Damianos $\mu\to\infty$ ($49.7\%$)")
     ax_aa.axhline(sem_m24["attenuation_pct"], color=PALETTE[1], ls="--", lw=0.95,
                   label=rf"Sembian exp. ($59.7\%$)")
-    ax_aa.semilogx(ptg_gvfs, ptg_att, "o-", color=PALETTE[4], ms=3.8, zorder=4)
+    ax_aa.semilogx(ptg_gvfs, ptg_att, "o-", color=PALETTE[0], ms=3.8, zorder=4)
     ax_aa.semilogx(kap_gvfs, kap_att, "s--", color=PALETTE[2], ms=3.6, zorder=3)
-    ax_aa.semilogx([1e-6], [all_att], "^", color=PALETTE[9], ms=4.5, zorder=4)
-    ax_aa.scatter([1e-3], [ptg_att[2]], s=65, facecolors="none", edgecolors=PALETTE[9], lw=1.3, zorder=5)
+    ax_aa.semilogx([1e-6], [all_att], "^", color=PALETTE[5], ms=4.5, zorder=4)
+    ax_aa.scatter([1e-3], [ptg_att[2]], s=65, facecolors="none", edgecolors=PALETTE[6], lw=1.3, zorder=5)
     att_diff_pp = ptg_att[2] - dam_inf["att_pct"]
     ax_aa.annotate(
         rf"${ptg_att[2]:.2f}\%$ (${att_diff_pp:+.2f}$ pp)",
         xy=(1e-3, ptg_att[2]),
         xytext=(9.0e-5, 72.0),
         fontsize=6.5,
-        color=PALETTE[9],
-        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[9], lw=0.6),
-        arrowprops=dict(arrowstyle="->", color=PALETTE[9], lw=0.8),
+        color=PALETTE[6],
+        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[6], lw=0.6),
+        arrowprops=dict(arrowstyle="->", color=PALETTE[6], lw=0.8),
         zorder=6,
     )
     ax_aa.set_xlim(4.5e-7, 2.2e-2)
@@ -361,12 +361,12 @@ def generate_fig1_stage1_validation_fsu(stage1_dir: str, out_dir: str) -> List[s
     onset_sph = float(t_sph[int(np.argmax(ts_sph["p_min_drop_bar"] < 0.05))])
 
     ax_b.axvspan(onset_obl, onset_sph, color=FILL_PALETTE[2], alpha=0.40, lw=0, zorder=1)
-    ax_b.axvline(onset_obl, color=PALETTE[9], ls=":", lw=0.9, zorder=2)
-    ax_b.fill_between(t_obl, v_sph, v_obl, color=FILL_PALETTE[4], alpha=0.45, lw=0, zorder=2)
+    ax_b.axvline(onset_obl, color=PALETTE[6], ls=":", lw=0.9, zorder=2)
+    ax_b.fill_between(t_obl, v_sph, v_obl, color=FILL_PALETTE[0], alpha=0.32, lw=0, zorder=2)
 
     ax_b.plot(t_obl, v_obl, "o-", color=PALETTE[1], markevery=3, ms=3.8, label=r"Oblate ($\mathrm{AR}=0.82$, 3-fl $pTg$)")
-    ax_b.plot(t_sph, v_sph, "s--", color=PALETTE[4], markevery=3, ms=3.6, mfc="white", mew=1.0, label=r"Sphere ($\mathrm{AR}=1.00$, 3-fl $pTg$)")
-    ax_b.plot(t_all, v_all, ":", color=PALETTE[10], label=r"Sphere (2-fl Allaire, $V^*_{\mathrm{vap}}=0$)")
+    ax_b.plot(t_sph, v_sph, "s--", color=PALETTE[0], markevery=3, ms=3.6, mfc="white", mew=1.0, label=r"Sphere ($\mathrm{AR}=1.00$, 3-fl $pTg$)")
+    ax_b.plot(t_all, v_all, ":", color=PALETTE[3], label=r"Sphere (2-fl Allaire, $V^*_{\mathrm{vap}}=0$)")
 
     t_end = float(t_obl[-1])
     ax_b.annotate("", xy=(t_end + 0.14, v_obl_max), xytext=(t_end + 0.14, v_sph_max),
@@ -381,7 +381,7 @@ def generate_fig1_stage1_validation_fsu(stage1_dir: str, out_dir: str) -> List[s
         bbox=dict(boxstyle="round,pad=0.20", fc="white", ec=PALETTE[1], lw=0.65),
         arrowprops=dict(arrowstyle="->", color=PALETTE[1], lw=0.85, connectionstyle="arc3,rad=0.16"),
     )
-    ax_b.text(onset_obl - 0.12, 0.115, "FREx onset", rotation=90, ha="right", va="center", fontsize=6.6, color=PALETTE[9])
+    ax_b.text(onset_obl - 0.12, 0.115, "FREx onset", rotation=90, ha="right", va="center", fontsize=6.6, color=PALETTE[6])
     ax_b.set_xlim(0.0, 6.55)
     ax_b.set_ylim(-0.006, 0.255)
     cm_both(ax_b)
@@ -407,8 +407,8 @@ def generate_fig1_stage1_validation_fsu(stage1_dir: str, out_dir: str) -> List[s
     p_mins = np.array([float(c[1]["p_min_drop_bar"]) for c in c_cases])
 
     w = 0.36
-    ax_cb.bar(x_idx - w / 2, baro_int, width=w, color=PALETTE[4], edgecolor="white", lw=0.4, label=r"Interior ($\alpha_l \geq 0.5$)")
-    ax_cb.bar(x_idx + w / 2, baro_ext, width=w, color=PALETTE[9], edgecolor="white", lw=0.4, label=r"Exterior ($0.01 \leq \alpha_l < 0.5$)")
+    ax_cb.bar(x_idx - w / 2, baro_int, width=w, color=PALETTE[0], edgecolor="white", lw=0.4, label=r"Interior ($\alpha_l \geq 0.5$)")
+    ax_cb.bar(x_idx + w / 2, baro_ext, width=w, color=PALETTE[1], edgecolor="white", lw=0.4, label=r"Exterior ($0.01 \leq \alpha_l < 0.5$)")
     ax_cb.set_yscale("log")
     ax_cb.set_xlim(-0.55, len(c_cases) - 0.45)
     ax_cb.set_ylim(50.0, 9.0e7)
@@ -419,8 +419,8 @@ def generate_fig1_stage1_validation_fsu(stage1_dir: str, out_dir: str) -> List[s
 
     v1a_boost = 100.0 * (baro_int[2] - baro_int[0]) / baro_int[0]
     v1b_boost = 100.0 * (baro_int[5] - baro_int[3]) / baro_int[3]
-    ax_cb.text(2 - w / 2, baro_int[2] * 1.9, rf"$+{v1a_boost:.0f}\%$", ha="center", fontsize=6.4, color=PALETTE[4])
-    ax_cb.text(5 - w / 2, baro_int[5] * 2.0, rf"$+{v1b_boost:.0f}\%$", ha="center", fontsize=6.4, color=PALETTE[4])
+    ax_cb.text(2 - w / 2, baro_int[2] * 1.9, rf"$+{v1a_boost:.0f}\%$", ha="center", fontsize=6.4, color=PALETTE[0])
+    ax_cb.text(5 - w / 2, baro_int[5] * 2.0, rf"$+{v1b_boost:.0f}\%$", ha="center", fontsize=6.4, color=PALETTE[0])
 
     ax_cb.set_xticks(x_idx)
     ax_cb.set_xticklabels(labels_c, fontsize=7.0)
@@ -512,13 +512,13 @@ def generate_fig3_stage2_validation_and_ablation(stage2_dir: str, phase2_dir: st
     ax_b = fig.add_subplot(gs[0, 1])
     ax_c = fig.add_subplot(gs[1, :])
 
-    # Panel (a): V2-A clean benchmark
+    # Panel (a): V2-A clean benchmark (PALETTE sequence: 0, 1, 2 + black benchmark 3)
     tau_v = v2a_ts["tau"]
-    ax_a.plot(tau_v, v2a_ts["x_cm_over_D0"], color=PALETTE[4], label=r"$x_{\mathrm{cm}}(\tau)/D_0$ (V2-A)")
-    ax_a.plot(tau_v, v2a_ts["Dx_over_D0"], color=PALETTE[2], ls="--", label=r"Axial extent $D_x/D_0$")
-    ax_a.plot(tau_v, v2a_ts["M_liq_frac"], color=PALETTE[9], ls="-.", label=r"Retained $M_{\mathrm{liq}}/M_0$")
+    ax_a.plot(tau_v, v2a_ts["x_cm_over_D0"], color=PALETTE[0], label=r"$x_{\mathrm{cm}}(\tau)/D_0$ (V2-A)")
+    ax_a.plot(tau_v, v2a_ts["Dx_over_D0"], color=PALETTE[1], ls="--", label=r"Axial extent $D_x/D_0$")
+    ax_a.plot(tau_v, v2a_ts["M_liq_frac"], color=PALETTE[2], ls="-.", label=r"Retained $M_{\mathrm{liq}}/M_0$")
     ax_a.fill_between([0.92, 1.08], 0.60, 0.65, color=FILL_PALETTE[2], alpha=0.65, lw=0, zorder=3)
-    ax_a.errorbar([1.0], [0.625], yerr=[0.025], fmt="D", color=PALETTE[1], ms=4.2, capsize=2.8, lw=1.1,
+    ax_a.errorbar([1.0], [0.625], yerr=[0.025], fmt="D", color=PALETTE[3], ms=4.2, capsize=2.8, lw=1.1,
                   label="Meng & Colonius (2015/18)", zorder=5)
     i_t1 = int(np.argmin(np.abs(tau_v - 1.0)))
     x_t1 = float(v2a_ts["x_cm_over_D0"][i_t1])
@@ -527,18 +527,18 @@ def generate_fig3_stage2_validation_and_ablation(stage2_dir: str, phase2_dir: st
         xy=(1.0, x_t1),
         xytext=(0.06, 0.34),
         fontsize=6.4,
-        color=PALETTE[4],
-        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[4], lw=0.65),
-        arrowprops=dict(arrowstyle="->", color=PALETTE[4], lw=0.85, connectionstyle="arc3,rad=-0.12"),
+        color=PALETTE[0],
+        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[0], lw=0.65),
+        arrowprops=dict(arrowstyle="->", color=PALETTE[0], lw=0.85, connectionstyle="arc3,rad=-0.12"),
     )
     ax_a.annotate(
         r"Min $D_x/D_0 = 0.502$",
         xy=(0.70, 0.502),
         xytext=(0.78, 0.10),
         fontsize=6.4,
-        color=PALETTE[2],
-        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[2], lw=0.6),
-        arrowprops=dict(arrowstyle="->", color=PALETTE[2], lw=0.8),
+        color=PALETTE[1],
+        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[1], lw=0.6),
+        arrowprops=dict(arrowstyle="->", color=PALETTE[1], lw=0.8),
     )
     ax_a.set_xlim(0.0, 1.50)
     ax_a.set_ylim(0.0, 1.85)
@@ -551,21 +551,21 @@ def generate_fig3_stage2_validation_and_ablation(stage2_dir: str, phase2_dir: st
     # Panel (b): Matched 2-fl vs. 3-fl pTg
     ax_b.axvspan(1.0, 1.80, color=FILL_PALETTE[2], alpha=0.28, lw=0, zorder=0)
     ax_b.axvspan(1.80, 2.50, color=FILL_PALETTE[4], alpha=0.35, lw=0, zorder=0)
-    ax_b.plot(ctrl_ts["tau"], ctrl_ts["delta_core_over_D0"], color=PALETTE[10], ls="--", label=r"2-fl: $\delta_{\mathrm{core}}/D_0$")
-    ax_b.plot(ptg_ts["tau"], ptg_ts["delta_core_over_D0"], color=PALETTE[4], label=r"3-fl $pTg$: $\delta_{\mathrm{core}}/D_0$")
-    ax_b.plot(ctrl_ts["tau"], ctrl_ts["M_liq_frac"], color=PALETTE[9], ls="--", label=r"2-fl: $M_{\mathrm{liq}}/M_0$")
+    ax_b.plot(ctrl_ts["tau"], ctrl_ts["delta_core_over_D0"], color=PALETTE[3], ls="--", label=r"2-fl: $\delta_{\mathrm{core}}/D_0$")
+    ax_b.plot(ptg_ts["tau"], ptg_ts["delta_core_over_D0"], color=PALETTE[0], label=r"3-fl $pTg$: $\delta_{\mathrm{core}}/D_0$")
+    ax_b.plot(ctrl_ts["tau"], ctrl_ts["M_liq_frac"], color=PALETTE[2], ls="--", label=r"2-fl: $M_{\mathrm{liq}}/M_0$")
     ax_b.plot(ptg_ts["tau"], ptg_ts["M_liq_frac"], color=PALETTE[1], label=r"3-fl $pTg$: $M_{\mathrm{liq}}/M_0$")
-    ax_b.text(1.40, 2.04, "Vapor cushion", ha="center", va="top", fontsize=6.4, color=PALETTE[9])
-    ax_b.text(2.15, 2.04, "Wake flash", ha="center", va="top", fontsize=6.4, color=PALETTE[8],
+    ax_b.text(1.40, 2.04, "Vapor cushion", ha="center", va="top", fontsize=6.4, color=PALETTE[6])
+    ax_b.text(2.15, 2.04, "Wake flash", ha="center", va="top", fontsize=6.4, color=PALETTE[5],
               bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.80))
     ax_b.annotate(
         r"Core softening: $-13.4\%$" "\n" r"($0.510$ vs. $0.589$)",
         xy=(0.71, 0.510),
         xytext=(0.12, 0.14),
         fontsize=6.4,
-        color=PALETTE[4],
-        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[4], lw=0.65),
-        arrowprops=dict(arrowstyle="->", color=PALETTE[4], lw=0.85),
+        color=PALETTE[0],
+        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[0], lw=0.65),
+        arrowprops=dict(arrowstyle="->", color=PALETTE[0], lw=0.85),
     )
     ax_b.set_xlim(0.0, 2.50)
     ax_b.set_ylim(0.0, 2.15)
@@ -581,18 +581,18 @@ def generate_fig3_stage2_validation_and_ablation(stage2_dir: str, phase2_dir: st
     dy_2f = np.array([float(s["Dy_max_over_D0"]) for s in sums_2f])
     dy_3f = np.array([float(s["Dy_max_over_D0"]) for s in sums_3f])
 
-    ax_c.semilogx(gvfs_2f, x_2f, "s--", color=PALETTE[10], ms=4.6, mfc="white", mew=1.0, label=r"2-fl control: $x_{\mathrm{cm}}(\tau{=}2.5)/D_0$")
-    ax_c.semilogx(gvfs_3f, x_3f, "o-", color=PALETTE[4], ms=4.8, label=r"3-fl $pTg$: $x_{\mathrm{cm}}(\tau{=}2.5)/D_0$")
-    ax_c.semilogx(gvfs_2f, dy_2f, "^:", color=PALETTE[9], ms=4.6, mfc="white", mew=1.0, label=r"2-fl control: $D_{y,\max}/D_0$")
+    ax_c.semilogx(gvfs_2f, x_2f, "s--", color=PALETTE[3], ms=4.6, mfc="white", mew=1.0, label=r"2-fl control: $x_{\mathrm{cm}}(\tau{=}2.5)/D_0$")
+    ax_c.semilogx(gvfs_3f, x_3f, "o-", color=PALETTE[0], ms=4.8, label=r"3-fl $pTg$: $x_{\mathrm{cm}}(\tau{=}2.5)/D_0$")
+    ax_c.semilogx(gvfs_2f, dy_2f, "^:", color=PALETTE[1], ms=4.6, mfc="white", mew=1.0, label=r"2-fl control: $D_{y,\max}/D_0$")
     ax_c.semilogx(gvfs_3f, dy_3f, "D-", color=PALETTE[2], ms=4.5, label=r"3-fl $pTg$: $D_{y,\max}/D_0$")
     ax_c.annotate(
         r"$+42.6\%$ drift jump at $\mathrm{GVF}_0 = 10^{-2}$ (2-fl control: $0.0\%$)",
         xy=(1e-2, x_3f[-1]),
         xytext=(2.5e-6, 4.48),
         fontsize=6.8,
-        color=PALETTE[4],
-        bbox=dict(boxstyle="round,pad=0.20", fc="white", ec=PALETTE[4], lw=0.65),
-        arrowprops=dict(arrowstyle="->", color=PALETTE[4], lw=0.9, connectionstyle="arc3,rad=-0.10"),
+        color=PALETTE[0],
+        bbox=dict(boxstyle="round,pad=0.20", fc="white", ec=PALETTE[0], lw=0.65),
+        arrowprops=dict(arrowstyle="->", color=PALETTE[0], lw=0.9, connectionstyle="arc3,rad=-0.10"),
     )
     ax_c.text(1.6e-8, 5.76, r"Spray envelope $+23\%$ to $+36\%$ wider under 3-fl $pTg$", fontsize=6.9, color=PALETTE[2])
     ax_c.set_xlim(5e-9, 2.2e-2)
@@ -632,8 +632,8 @@ def generate_fig4_coupled_sweepa_mach_gvf(phase2_dir: str, out_dir: str) -> List
     b_2f = np.array([float(s["baro_int_peak"]) for s in s_2f])
 
     ax_a.semilogx(gvfs_35, b_35, "o-", color=PALETTE[1], ms=4.5, label=r"$M_s=3.5$ (3-fl $pTg$)")
-    ax_a.semilogx(gvfs_24, b_24, "s-", color=PALETTE[4], ms=4.3, label=r"$M_s=2.4$ (3-fl $pTg$)")
-    ax_a.semilogx(gvfs_2f, b_2f, "^--", color=PALETTE[10], ms=4.3, mfc="white", mew=1.0, label=r"$M_s=2.4$ (2-fl control)")
+    ax_a.semilogx(gvfs_24, b_24, "s-", color=PALETTE[0], ms=4.3, label=r"$M_s=2.4$ (3-fl $pTg$)")
+    ax_a.semilogx(gvfs_2f, b_2f, "^--", color=PALETTE[3], ms=4.3, mfc="white", mew=1.0, label=r"$M_s=2.4$ (2-fl control)")
     ax_a.annotate(
         r"$+36.9\%$ ($23.5 \to 32.1$)",
         xy=(1e-2, b_35[-1]),
@@ -648,9 +648,9 @@ def generate_fig4_coupled_sweepa_mach_gvf(phase2_dir: str, out_dir: str) -> List
         xy=(1e-2, b_24[-1]),
         xytext=(2.5e-6, 3.6),
         fontsize=6.5,
-        color=PALETTE[4],
-        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[4], lw=0.65),
-        arrowprops=dict(arrowstyle="->", color=PALETTE[4], lw=0.85),
+        color=PALETTE[0],
+        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[0], lw=0.65),
+        arrowprops=dict(arrowstyle="->", color=PALETTE[0], lw=0.85),
     )
     ax_a.set_xlim(5e-9, 2.5e-2)
     ax_a.set_ylim(1.5, 38.0)
@@ -667,8 +667,8 @@ def generate_fig4_coupled_sweepa_mach_gvf(phase2_dir: str, out_dir: str) -> List
     dc_2f = np.array([float(s["delta_core_min_over_D0"]) for s in s_2f])
     pmin_35 = np.array([float(s["p_min_drop_bar"]) for s in s_35])
 
-    ax_b.semilogx(gvfs_2f, dc_2f, "^--", color=PALETTE[10], ms=4.2, mfc="white", mew=1.0, label=r"2-fl control ($M_s=2.4$)")
-    ax_b.semilogx(gvfs_24, dc_24, "s-", color=PALETTE[4], ms=4.2, label=r"3-fl $pTg$ ($M_s=2.4$)")
+    ax_b.semilogx(gvfs_2f, dc_2f, "^--", color=PALETTE[3], ms=4.2, mfc="white", mew=1.0, label=r"2-fl control ($M_s=2.4$)")
+    ax_b.semilogx(gvfs_24, dc_24, "s-", color=PALETTE[0], ms=4.2, label=r"3-fl $pTg$ ($M_s=2.4$)")
     ax_b.semilogx(gvfs_35, dc_35, "o-", color=PALETTE[1], ms=4.2, label=r"3-fl $pTg$ ($M_s=3.5$)")
     ax_b.set_xlim(5e-9, 2.5e-2)
     ax_b.set_ylim(0.440, 0.542)
@@ -679,11 +679,11 @@ def generate_fig4_coupled_sweepa_mach_gvf(phase2_dir: str, out_dir: str) -> List
 
     ax_bp = ax_b.twinx()
     _setup_twin_right(ax_b, ax_bp)
-    ax_bp.semilogx(gvfs_35, pmin_35, "D:", color=PALETTE[7], ms=4.0, label=r"$M_s=3.5\; p_{\min,\mathrm{drop}}$ [bar]")
+    ax_bp.semilogx(gvfs_35, pmin_35, "D:", color=PALETTE[2], ms=4.0, label=r"$M_s=3.5\; p_{\min,\mathrm{drop}}$ [bar]")
     ax_bp.set_ylim(-0.02, 0.27)
     cm_y(ax_bp)
-    ax_bp.set_ylabel(r"$M_s=3.5\; p_{\min,\mathrm{drop}}$ [bar]", color=PALETTE[7])
-    ax_bp.tick_params(axis="y", colors=PALETTE[7])
+    ax_bp.set_ylabel(r"$M_s=3.5\; p_{\min,\mathrm{drop}}$ [bar]", color=PALETTE[2])
+    ax_bp.tick_params(axis="y", colors=PALETTE[2])
 
     h1, l1 = ax_b.get_legend_handles_labels()
     h2, l2 = ax_bp.get_legend_handles_labels()
@@ -692,8 +692,8 @@ def generate_fig4_coupled_sweepa_mach_gvf(phase2_dir: str, out_dir: str) -> List
 
     # Panel (c): Stage II kinematics M=2.4 vs M=3.5
     ax_c.plot(ts_35_lo["tau"], ts_35_lo["x_cm_over_D0"], color=PALETTE[1], label=r"$M_s=3.5$, $\mathrm{GVF}_0=10^{-8}$ ($t^*=35.5\;\mu\mathrm{s}$, $M_{\mathrm{liq}}=0.48$)")
-    ax_c.plot(ts_35_hi["tau"], ts_35_hi["x_cm_over_D0"], color=PALETTE[9], ls="--", label=r"$M_s=3.5$, $\mathrm{GVF}_0=10^{-2}$ ($M_{\mathrm{liq}}=0.45$)")
-    ax_c.plot(ts_24_lo["tau"], ts_24_lo["x_cm_over_D0"], color=PALETTE[4], label=r"$M_s=2.4$, $\mathrm{GVF}_0=10^{-8}$ ($t^*=66.3\;\mu\mathrm{s}$, $M_{\mathrm{liq}}=0.11$)")
+    ax_c.plot(ts_35_hi["tau"], ts_35_hi["x_cm_over_D0"], color=PALETTE[5], ls="--", label=r"$M_s=3.5$, $\mathrm{GVF}_0=10^{-2}$ ($M_{\mathrm{liq}}=0.45$)")
+    ax_c.plot(ts_24_lo["tau"], ts_24_lo["x_cm_over_D0"], color=PALETTE[0], label=r"$M_s=2.4$, $\mathrm{GVF}_0=10^{-8}$ ($t^*=66.3\;\mu\mathrm{s}$, $M_{\mathrm{liq}}=0.11$)")
     ax_c.plot(ts_24_hi["tau"], ts_24_hi["x_cm_over_D0"], color=PALETTE[2], ls="-.", label=r"$M_s=2.4$, $\mathrm{GVF}_0=10^{-2}$ ($M_{\mathrm{liq}}=0.19$)")
     ax_c.set_xlim(0.0, 2.50)
     ax_c.set_ylim(0.0, 7.50)
@@ -709,7 +709,7 @@ def generate_fig4_coupled_sweepa_mach_gvf(phase2_dir: str, out_dir: str) -> List
 def generate_fig5_coupled_sweepc_aspect_ratio(phase2_dir: str, out_dir: str) -> List[str]:
     ar_strs = ["0.75", "0.85", "1.00", "1.20"]
     ars = np.array([0.75, 0.85, 1.00, 1.20])
-    ar_cols = [PALETTE[7], PALETTE[1], PALETTE[4], PALETTE[8]]
+    ar_cols = [PALETTE[2], PALETTE[1], PALETTE[0], PALETTE[5]]
     ar_lss = ["-.", "-", "--", ":"]
     ar_labs = [r"$\mathrm{AR}=0.75$ (oblate)", r"$\mathrm{AR}=0.85$ (oblate)", r"$\mathrm{AR}=1.00$ (sphere)", r"$\mathrm{AR}=1.20$ (prolate)"]
 
@@ -725,9 +725,9 @@ def generate_fig5_coupled_sweepc_aspect_ratio(phase2_dir: str, out_dir: str) -> 
     # Panel (a): Axisymmetric core piercing
     for ts, col, ls, lab in zip(ts_list, ar_cols, ar_lss, ar_labs):
         ax_a.plot(ts["tau"], ts["a1_axis_max"], color=col, ls=ls, label=lab)
-    ax_a.axhline(0.5, color=PALETTE[10], ls=":", lw=0.9, label=r"Piercing ($\alpha_{l,\mathrm{axis}} < 0.5$)")
+    ax_a.axhline(0.5, color=PALETTE[3], ls=":", lw=0.9, label=r"Piercing ($\alpha_{l,\mathrm{axis}} < 0.5$)")
     ax_a.plot([1.714], [0.473], "o", color=PALETTE[1], ms=5.0, zorder=5)
-    ax_a.plot([2.286], [0.411], "s", color=PALETTE[8], ms=4.8, zorder=5)
+    ax_a.plot([2.286], [0.411], "s", color=PALETTE[5], ms=4.8, zorder=5)
     ax_a.annotate(
         r"$\mathrm{AR}=0.85$:" "\n" r"$\tau_{\mathrm{pierce}}=1.71$",
         xy=(1.714, 0.473),
@@ -742,9 +742,9 @@ def generate_fig5_coupled_sweepc_aspect_ratio(phase2_dir: str, out_dir: str) -> 
         xy=(2.286, 0.411),
         xytext=(1.70, 0.68),
         fontsize=6.4,
-        color=PALETTE[8],
-        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[8], lw=0.65),
-        arrowprops=dict(arrowstyle="->", color=PALETTE[8], lw=0.85),
+        color=PALETTE[5],
+        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[5], lw=0.65),
+        arrowprops=dict(arrowstyle="->", color=PALETTE[5], lw=0.85),
     )
     ax_a.set_xlim(0.0, 2.50)
     ax_a.set_ylim(-0.02, 1.06)
@@ -758,14 +758,14 @@ def generate_fig5_coupled_sweepc_aspect_ratio(phase2_dir: str, out_dir: str) -> 
     x_cm_ar = np.array([float(s["x_cm_final_over_D0"]) for s in sum_list])
     pmax_ar = np.array([float(s["p_max_drop_bar"]) for s in sum_list])
 
-    l_x = ax_b.plot(ars, x_cm_ar, "o-", color=PALETTE[4], ms=4.8, label=r"$x_{\mathrm{cm}}(\tau{=}2.5)/D_0$")
+    l_x = ax_b.plot(ars, x_cm_ar, "o-", color=PALETTE[0], ms=4.8, label=r"$x_{\mathrm{cm}}(\tau{=}2.5)/D_0$")
     ax_b.axvline(1.0, color=PALETTE[10], ls="--", lw=0.8)
     ax_b.set_xlim(0.72, 1.23)
     ax_b.set_ylim(2.9, 7.8)
     cm_both(ax_b)
     ax_b.set_xlabel(r"Initial aspect ratio $\mathrm{AR}=a_x/b_r$")
-    ax_b.set_ylabel(r"Final drift $x_{\mathrm{cm}}/D_0$", color=PALETTE[4])
-    ax_b.tick_params(axis="y", colors=PALETTE[4])
+    ax_b.set_ylabel(r"Final drift $x_{\mathrm{cm}}/D_0$", color=PALETTE[0])
+    ax_b.tick_params(axis="y", colors=PALETTE[0])
 
     ax_bp = ax_b.twinx()
     _setup_twin_right(ax_b, ax_bp)
@@ -791,22 +791,22 @@ def generate_fig5_coupled_sweepc_aspect_ratio(phase2_dir: str, out_dir: str) -> 
     m_ar = np.array([float(s["M_liq_final_frac"]) for s in sum_list])
     v_ar = np.array([float(s["V_star_vap_max"]) for s in sum_list])
 
-    l_m = ax_c.plot(ars, m_ar, "s-", color=PALETTE[2], ms=5.0, label=r"Retained liquid $M_{\mathrm{liq}}(\tau{=}2.5)/M_0$")
+    l_m = ax_c.plot(ars, m_ar, "s-", color=PALETTE[0], ms=5.0, label=r"Retained liquid $M_{\mathrm{liq}}(\tau{=}2.5)/M_0$")
     ax_c.axvline(1.0, color=PALETTE[10], ls="--", lw=0.8)
     ax_c.set_xlim(0.72, 1.23)
     ax_c.set_ylim(0.0, 0.52)
     cm_both(ax_c)
     ax_c.set_xlabel(r"Initial aspect ratio $\mathrm{AR}=a_x/b_r$")
-    ax_c.set_ylabel(r"Retained liquid $M_{\mathrm{liq}}/M_0$", color=PALETTE[2])
-    ax_c.tick_params(axis="y", colors=PALETTE[2])
+    ax_c.set_ylabel(r"Retained liquid $M_{\mathrm{liq}}/M_0$", color=PALETTE[0])
+    ax_c.tick_params(axis="y", colors=PALETTE[0])
 
     ax_cv = ax_c.twinx()
     _setup_twin_right(ax_c, ax_cv)
-    l_v = ax_cv.plot(ars, v_ar, "^--", color=PALETTE[9], ms=5.0, mfc="white", mew=1.0, label=r"Peak wake vapor $V^*_{\mathrm{vap,max}}$")
+    l_v = ax_cv.plot(ars, v_ar, "^--", color=PALETTE[1], ms=5.0, mfc="white", mew=1.0, label=r"Peak wake vapor $V^*_{\mathrm{vap,max}}$")
     ax_cv.set_ylim(4.0, 22.5)
     cm_y(ax_cv)
-    ax_cv.set_ylabel(r"Peak vapor volume $V^*_{\mathrm{vap,max}}$", color=PALETTE[9])
-    ax_cv.tick_params(axis="y", colors=PALETTE[9])
+    ax_cv.set_ylabel(r"Peak vapor volume $V^*_{\mathrm{vap,max}}$", color=PALETTE[1])
+    ax_cv.tick_params(axis="y", colors=PALETTE[1])
 
     ax_c.annotate(
         r"Sphere ($\mathrm{AR}=1$): min $M_{\mathrm{liq}}=0.11$, max $V^*_{\mathrm{vap}}=19.1$",
@@ -876,24 +876,24 @@ def generate_fig7_coupled_sweepb_finite_rate(phase2_dir: str, out_dir: str) -> L
     pmax_all = np.array([float(s_inst["p_max_drop_bar"])] + [float(s["p_max_drop_bar"]) for s in s_b])
     vvap_all = np.array([float(s_inst["V_star_vap_max"])] + [float(s["V_star_vap_max"]) for s in s_b])
 
-    # Panel (a): Non-monotonic acoustic resonance
+    # Panel (a): Non-monotonic acoustic resonance (PALETTE sequence: 0, 1)
     ax_a.axvspan(0.35, 1.8, color=FILL_PALETTE[2], alpha=0.38, lw=0, zorder=0)
-    l_p = ax_a.semilogx(x_plot, pmax_all, "o-", color=PALETTE[1], ms=4.5, label=r"$p_{\max,\mathrm{drop}}$ [bar]")
+    l_p = ax_a.semilogx(x_plot, pmax_all, "o-", color=PALETTE[0], ms=4.5, label=r"$p_{\max,\mathrm{drop}}$ [bar]")
     ax_a.set_xlim(0.01, 140.0)
     ax_a.set_ylim(21.5, 42.5)
     log_grid(ax_a)
     cm_y(ax_a)
     ax_a.set_xlabel(r"$\Pi_{\mathrm{rel}} = \tau_g / \tau_{\mathrm{ac}}$")
-    ax_a.set_ylabel(r"Peak $p_{\max,\mathrm{drop}}$ [bar]", color=PALETTE[1])
-    ax_a.tick_params(axis="y", colors=PALETTE[1])
+    ax_a.set_ylabel(r"Peak $p_{\max,\mathrm{drop}}$ [bar]", color=PALETTE[0])
+    ax_a.tick_params(axis="y", colors=PALETTE[0])
 
     ax_av = ax_a.twinx()
     _setup_twin_right(ax_a, ax_av)
-    l_v = ax_av.semilogx(x_plot, vvap_all, "s--", color=PALETTE[4], ms=4.3, mfc="white", mew=1.0, label=r"$V^*_{\mathrm{vap,max}}$")
+    l_v = ax_av.semilogx(x_plot, vvap_all, "s--", color=PALETTE[1], ms=4.3, mfc="white", mew=1.0, label=r"$V^*_{\mathrm{vap,max}}$")
     ax_av.set_ylim(0.0, 24.5)
     cm_y(ax_av)
-    ax_av.set_ylabel(r"Peak $V^*_{\mathrm{vap,max}}$", color=PALETTE[4])
-    ax_av.tick_params(axis="y", colors=PALETTE[4])
+    ax_av.set_ylabel(r"Peak $V^*_{\mathrm{vap,max}}$", color=PALETTE[1])
+    ax_av.tick_params(axis="y", colors=PALETTE[1])
 
     ax_a.set_xticks([0.015, 0.1, 1.0, 10.0, 100.0])
     ax_a.set_xticklabels([r"$0$", r"$10^{-1}$", r"$10^{0}$", r"$10^{1}$", r"$10^{2}$"])
@@ -902,30 +902,30 @@ def generate_fig7_coupled_sweepb_finite_rate(phase2_dir: str, out_dir: str) -> L
         xy=(pi_vals[1], pmax_all[2]),
         xytext=(0.014, 22.8),
         fontsize=6.0,
-        color=PALETTE[1],
-        bbox=dict(boxstyle="round,pad=0.16", fc="white", ec=PALETTE[1], lw=0.65),
-        arrowprops=dict(arrowstyle="->", color=PALETTE[1], lw=0.8),
+        color=PALETTE[0],
+        bbox=dict(boxstyle="round,pad=0.16", fc="white", ec=PALETTE[0], lw=0.65),
+        arrowprops=dict(arrowstyle="->", color=PALETTE[0], lw=0.8),
     )
     ax_av.annotate(
         r"$-84\%$ quenching",
         xy=(pi_vals[3], vvap_all[4]),
         xytext=(1.8, 2.2),
         fontsize=6.1,
-        color=PALETTE[4],
-        bbox=dict(boxstyle="round,pad=0.16", fc="white", ec=PALETTE[4], lw=0.65),
-        arrowprops=dict(arrowstyle="->", color=PALETTE[4], lw=0.8),
+        color=PALETTE[1],
+        bbox=dict(boxstyle="round,pad=0.16", fc="white", ec=PALETTE[1], lw=0.65),
+        arrowprops=dict(arrowstyle="->", color=PALETTE[1], lw=0.8),
     )
     lines_a = l_p + l_v
     ax_a.legend(lines_a, [l.get_label() for l in lines_a], loc="upper right", fontsize=5.9)
     subcaption(ax_a, "(a) Non-monotonic acoustic resonance", fontsize=9.3)
 
-    # Panel (b): Temporal V*_vap(tau) trajectories
+    # Panel (b): Temporal V*_vap(tau) trajectories (PALETTE sequence: 3 ref + 0, 1, 2, 5)
     b_styles = [
-        (ts_inst, PALETTE[10], "--", r"$\Pi_{\mathrm{rel}}=0$ (inst.)"),
+        (ts_inst, PALETTE[3], "--", r"$\Pi_{\mathrm{rel}}=0$ (inst.)"),
         (ts_b[0], PALETTE[2], "-.", r"$\Pi_{\mathrm{rel}}=0.077$"),
         (ts_b[1], PALETTE[1], "-", r"$\Pi_{\mathrm{rel}}=0.77$ (peak)"),
-        (ts_b[2], PALETTE[9], ":", r"$\Pi_{\mathrm{rel}}=7.7$"),
-        (ts_b[3], PALETTE[4], "-", r"$\Pi_{\mathrm{rel}}=77$ (quenched)"),
+        (ts_b[2], PALETTE[5], ":", r"$\Pi_{\mathrm{rel}}=7.7$"),
+        (ts_b[3], PALETTE[0], "-", r"$\Pi_{\mathrm{rel}}=77$ (quenched)"),
     ]
     for ts_i, col, ls, lab in b_styles:
         ax_b.plot(ts_i["tau"], ts_i["V_star_vap"], color=col, ls=ls, label=lab)
@@ -937,28 +937,28 @@ def generate_fig7_coupled_sweepb_finite_rate(phase2_dir: str, out_dir: str) -> L
     ax_b.legend(loc="upper left", fontsize=6.1)
     subcaption(ax_b, "(b) Kinetic quenching of wake vapor", fontsize=9.3)
 
-    # Panel (c): Stage II drift & baroclinic bridge
+    # Panel (c): Stage II drift & baroclinic bridge (PALETTE sequence: 0, 1 + black ref 3)
     xcm_all = np.array([float(s_inst["x_cm_final_over_D0"])] + [float(s["x_cm_final_over_D0"]) for s in s_b])
     baro_all = np.array([float(s_inst["baro_int_peak"])] + [float(s["baro_int_peak"]) for s in s_b])
 
     ax_c.axvspan(0.35, 1.8, color=FILL_PALETTE[2], alpha=0.38, lw=0, zorder=0)
-    l_x = ax_c.semilogx(x_plot, xcm_all, "o-", color=PALETTE[4], ms=4.8, label=r"3-fl $pTg$: $x_{\mathrm{cm}}(\tau{=}2.5)/D_0$")
-    ax_c.axhline(float(s_ctrl["x_cm_final_over_D0"]), color=PALETTE[10], ls=":", label=r"Frozen 2-fl limit ($x_{\mathrm{cm}}=4.95$)")
+    l_x = ax_c.semilogx(x_plot, xcm_all, "o-", color=PALETTE[0], ms=4.8, label=r"3-fl $pTg$: $x_{\mathrm{cm}}(\tau{=}2.5)/D_0$")
+    ax_c.axhline(float(s_ctrl["x_cm_final_over_D0"]), color=PALETTE[3], ls=":", label=r"Frozen 2-fl limit ($x_{\mathrm{cm}}=4.95$)")
     ax_c.set_xlim(0.01, 140.0)
     ax_c.set_ylim(3.60, 5.20)
     log_grid(ax_c)
     cm_y(ax_c)
     ax_c.set_xlabel(r"Relaxation timescale ratio $\Pi_{\mathrm{rel}} = \tau_g / \tau_{\mathrm{ac}}$")
-    ax_c.set_ylabel(r"Final drift $x_{\mathrm{cm}}/D_0$", color=PALETTE[4])
-    ax_c.tick_params(axis="y", colors=PALETTE[4])
+    ax_c.set_ylabel(r"Final drift $x_{\mathrm{cm}}/D_0$", color=PALETTE[0])
+    ax_c.tick_params(axis="y", colors=PALETTE[0])
 
     ax_cb = ax_c.twinx()
     _setup_twin_right(ax_c, ax_cb)
-    l_b = ax_cb.semilogx(x_plot, baro_all, "D--", color=PALETTE[8], ms=4.5, mfc="white", mew=1.0, label=r"Peak $\Omega_{\mathrm{baro,int}}$ [$\mathrm{m^3/s^2}$]")
+    l_b = ax_cb.semilogx(x_plot, baro_all, "D--", color=PALETTE[1], ms=4.5, mfc="white", mew=1.0, label=r"Peak $\Omega_{\mathrm{baro,int}}$ [$\mathrm{m^3/s^2}$]")
     ax_cb.set_ylim(6.5, 9.5)
     cm_y(ax_cb)
-    ax_cb.set_ylabel(r"Peak $\Omega_{\mathrm{baro,int}}$ [$\mathrm{m^3/s^2}$]", color=PALETTE[8])
-    ax_cb.tick_params(axis="y", colors=PALETTE[8])
+    ax_cb.set_ylabel(r"Peak $\Omega_{\mathrm{baro,int}}$ [$\mathrm{m^3/s^2}$]", color=PALETTE[1])
+    ax_cb.tick_params(axis="y", colors=PALETTE[1])
 
     ax_c.set_xticks([0.015, 0.1, 1.0, 10.0, 100.0])
     ax_c.set_xticklabels([r"$0$ (inst.)", r"$10^{-1}$", r"$10^{0}$", r"$10^{1}$", r"$10^{2}$"])
@@ -967,9 +967,9 @@ def generate_fig7_coupled_sweepb_finite_rate(phase2_dir: str, out_dir: str) -> L
         xy=(pi_vals[1], baro_all[2]),
         xytext=(2.6, 7.95),
         fontsize=6.4,
-        color=PALETTE[8],
-        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[8], lw=0.65),
-        arrowprops=dict(arrowstyle="->", color=PALETTE[8], lw=0.85),
+        color=PALETTE[1],
+        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec=PALETTE[1], lw=0.65),
+        arrowprops=dict(arrowstyle="->", color=PALETTE[1], lw=0.85),
     )
     h1, lb1 = ax_c.get_legend_handles_labels()
     h2, lb2 = ax_cb.get_legend_handles_labels()
