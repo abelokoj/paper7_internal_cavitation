@@ -65,9 +65,14 @@ env/
 .pytest_cache/
 .mypy_cache/
 
-# Typst compiled preview PDFs (keep source .typ and .bib tracked)
+# Manuscript drafts, cover letters, compiled PDFs, backup plots & private notes (keep local; track only final figures)
 manuscript/*.pdf
+manuscript/*.typ
+manuscript/*.bib
+manuscript/*.md
 manuscript/build/
+manuscript/figures/backup_plots/
+private/
 
 # Copyrighted reference PDFs and saved browser pages (keep local, do not push to GitHub)
 docs/*.pdf
