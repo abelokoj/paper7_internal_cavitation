@@ -1,4 +1,4 @@
-# Paper 7: Unified Stage I–II Coupling of Shock-Induced Internal Cavitation and Multimodal Nonlinear Rayleigh–Taylor Droplet Aerobreakup
+# Unified Stage I–II Coupling of Shock-Induced Internal Cavitation and Multimodal Nonlinear Rayleigh–Taylor Droplet Aerobreakup
 
 **Working Primary Title:** *Unified Stage I–II Coupling of Shock-Induced Internal Cavitation and Multimodal Nonlinear Rayleigh–Taylor Droplet Aerobreakup*  
 **Primary Target Journal:** *International Journal of Multiphase Flow* (IJMF, Elsevier)  
