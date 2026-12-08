@@ -74,11 +74,8 @@ manuscript/build/
 manuscript/figures/backup_plots/
 private/
 
-# Copyrighted reference PDFs and saved browser pages (keep local, do not push to GitHub)
-docs/*.pdf
-docs/**/*.pdf
-docs/*.html
-docs/*_files/
+# Local literature PDFs and internal planning docs (keep local)
+docs/
 
 # OS & editor files
 .DS_Store
