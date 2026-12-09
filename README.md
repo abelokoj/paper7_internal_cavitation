@@ -8,22 +8,22 @@
 ## Scientific Objective
 
 Recent 2024–2026 studies in *International Journal of Multiphase Flow* resolved two critical halves of high-speed shock–droplet interaction in isolation:
-- **Stage I (Acoustic / Cavitation Nucleation):** Damianos et al. (2026, *IJMF* 194, 105478) and Valeras et al. (2026, *IJMF* 199, 105700) resolved shock propagation, internal rarefaction focusing, and finite-rate gas-nuclei growth in spherical and deformed/KH-perturbed water droplets ($M_s = 2.4\text{--}4.4$), while Reese et al. (2024, *IJMF* 175, 104822) demonstrated cavitation-driven liquid micro-jetting from shock refocusing near convex interfaces.
-- **Stage II (Multimodal Aerodynamic Breakup):** Young, Cook, & McFarland (2026, *IJMF* 194, 105490) quantified high-Weber ($We \sim 36{,}000$) catastrophic aerobreakup driven by multimodal nonlinear Rayleigh–Taylor (RT) core piercing ($\tau \approx 0.6\text{--}1.1$) and Kelvin–Helmholtz (KH) mass stripping for **clean, non-cavitating** droplets (complementing MFC DNS benchmarks of Meng & Colonius, 2015, 2018).
+- **Stage I (Acoustic / Cavitation Nucleation):** Damianos et al. (2026, *IJMF* 194, 105478) and Valeras et al. (2026, *IJMF* 199, 105700) resolved shock propagation, internal rarefaction focusing, and finite-rate gas-nuclei growth in spherical and deformed/KH-perturbed water droplets ($`M_s = 2.4\text{–}4.4`$), while Reese et al. (2024, *IJMF* 175, 104822) demonstrated cavitation-driven liquid micro-jetting from shock refocusing near convex interfaces.
+- **Stage II (Multimodal Aerodynamic Breakup):** Young, Cook, & McFarland (2026, *IJMF* 194, 105490) quantified high-Weber ($`We \sim 36{,}000`$) catastrophic aerobreakup driven by multimodal nonlinear Rayleigh–Taylor (RT) core piercing ($`\tau \approx 0.6\text{–}1.1`$) and Kelvin–Helmholtz (KH) mass stripping for **clean, non-cavitating** droplets (complementing MFC DNS benchmarks of Meng & Colonius, 2015, 2018).
 
-This repository unifies **Stage I $\to$ Stage II** continuously ($\tau = 0 \to 2.5$) in **MFC 5.0** using high-order WENO reconstruction, HLLC Riemann fluxes, stiffened-gas EOS, and 3-fluid (liquid water, water vapor, inert air) $pTg$ phase-change relaxation (`relax_model = 6`) with an optional OpenACC-compatible finite-rate relaxation extension ($\tau_g$).
+This repository unifies **Stage I → Stage II** continuously ($`\tau = 0 \to 2.5`$) in **MFC 5.0** using high-order WENO reconstruction, HLLC Riemann fluxes, stiffened-gas EOS, and 3-fluid (liquid water, water vapor, inert air) $`pTg`$ phase-change relaxation (`relax_model = 6`) with an optional OpenACC-compatible finite-rate relaxation extension ($`\tau_g`$).
 
 ### Key Archived Simulation Campaigns
 
 | Campaign | Directory | Runs | Scope |
 |---|---|---:|---|
-| **Stage I Validation (V1-A & V1-B)** | `results/stage1/` | 12 | $M_s = 1.75, 2.4$ 2D column shock attenuation ($\mathrm{GVF}_0 \in [10^{-6}, 10^{-2}]$); $M_s = 4.0$ spherical vs. oblate ($\mathrm{AR} = 0.82$) droplet wave focusing |
-| **Stage II Clean Benchmark (V2-A)** | `results/stage2/` | 1 | Clean axisymmetric water droplet ($M_s = 1.47$, $150$ cells/$D_0$, WENO5-Z + THINC) through $\tau = 1.5$ |
-| **Matched Non-Cavitating Controls** | `results/phase2_pilot/` | 3 | Two-fluid WENO3-M controls ($M_s = 2.4$, $\mathrm{GVF}_0 \in \{10^{-8}, 10^{-4}, 10^{-2}\}$) on the identical mesh/stencil |
-| **Sweep A (Gas Nuclei & Mach)** | `results/phase2_pilot/` | 9 | Three-fluid $pTg$ at $M_s = 2.4$ (5 runs) and $M_s = 3.5$ (4 runs), $\mathrm{GVF}_0 \in [10^{-8}, 10^{-2}]$ through $\tau = 2.5$ |
-| **Sweep B (Finite-Rate Kinetics)** | `results/phase2_pilot/` | 4 | Runtime finite-rate $pTg$ relaxation $\tau_g \in \{10^{-7}, 10^{-6}, 10^{-5}, 10^{-4}\}$ s ($\Pi_{\mathrm{rel}} \approx 0.077\text{--}77$) |
-| **Sweep C (Aspect Ratio)** | `results/phase2_pilot/` | 4 | Equivolumetric oblate/prolate droplets $\mathrm{AR} \in \{0.75, 0.85, 1.00, 1.20\}$ at $M_s = 2.4$, $\mathrm{GVF}_0 = 10^{-4}$ (includes independent-node replication of $\mathrm{AR}=1.00$) |
-| **Grid Convergence (V-Grid)** | `results/phase2_pilot/` | 2 | Nested $D_0/\Delta x \in \{80, 120, 200\}$ stretched meshes at $M_s = 2.4$, $\mathrm{GVF}_0 = 10^{-4}$ through $\tau = 2.0$ |
+| **Stage I Validation (V1-A & V1-B)** | `results/stage1/` | 12 | $`M_s = 1.75, 2.4`$ 2D column shock attenuation ($`\mathrm{GVF}_0 \in [10^{-6}, 10^{-2}]`$); $`M_s = 4.0`$ spherical vs. oblate ($`\mathrm{AR} = 0.82`$) droplet wave focusing |
+| **Stage II Clean Benchmark (V2-A)** | `results/stage2/` | 1 | Clean axisymmetric water droplet ($`M_s = 1.47`$, $`150`$ cells/$`D_0`$, WENO5-Z + THINC) through $`\tau = 1.5`$ |
+| **Matched Non-Cavitating Controls** | `results/phase2_pilot/` | 3 | Two-fluid WENO3-M controls ($`M_s = 2.4`$, $`\mathrm{GVF}_0 \in \{10^{-8}, 10^{-4}, 10^{-2}\}`$) on the identical mesh/stencil |
+| **Sweep A (Gas Nuclei & Mach)** | `results/phase2_pilot/` | 9 | Three-fluid $`pTg`$ at $`M_s = 2.4`$ (5 runs) and $`M_s = 3.5`$ (4 runs), $`\mathrm{GVF}_0 \in [10^{-8}, 10^{-2}]`$ through $`\tau = 2.5`$ |
+| **Sweep B (Finite-Rate Kinetics)** | `results/phase2_pilot/` | 4 | Runtime finite-rate $`pTg`$ relaxation $`\tau_g \in \{10^{-7}, 10^{-6}, 10^{-5}, 10^{-4}\}`$ s ($`\Pi_{\mathrm{rel}} \approx 0.077\text{–}77`$) |
+| **Sweep C (Aspect Ratio)** | `results/phase2_pilot/` | 4 | Equivolumetric oblate/prolate droplets $`\mathrm{AR} \in \{0.75, 0.85, 1.00, 1.20\}`$ at $`M_s = 2.4`$, $`\mathrm{GVF}_0 = 10^{-4}`$ (includes independent-node replication of $`\mathrm{AR}=1.00`$) |
+| **Grid Convergence (V-Grid)** | `results/phase2_pilot/` | 2 | Nested $`D_0/\Delta x \in \{80, 120, 200\}`$ stretched meshes at $`M_s = 2.4`$, $`\mathrm{GVF}_0 = 10^{-4}`$ through $`\tau = 2.0`$ |
 
 ---
 
@@ -68,7 +68,7 @@ This repository unifies **Stage I $\to$ Stage II** continuously ($\tau = 0 \to 2
 ## 1. Reproducing All Figures Directly from Archived Data (No HPC Required)
 
 All reduced diagnostic files required to reproduce every quantitative figure and table in the paper are archived directly in `results/`:
-- `<run>_summary.json` — scalar run summary (peak pressures, attenuation, $\tau_{\mathrm{pierce}}$, $\delta_{\mathrm{core,min}}/D_0$, $V^*_{\mathrm{vap,max}}$, $x_{\mathrm{cm}}/D_0$, $D_{y,\max}/D_0$, $M_{\mathrm{liq}}/M_0$, baroclinic peaks)
+- `<run>_summary.json` — scalar run summary (peak pressures, attenuation, $`\tau_{\mathrm{pierce}}`$, $`\delta_{\mathrm{core,min}}/D_0`$, $`V^*_{\mathrm{vap,max}}`$, $`x_{\mathrm{cm}}/D_0`$, $`D_{y,\max}/D_0`$, $`M_{\mathrm{liq}}/M_0`$, baroclinic peaks)
 - `<run>_timeseries.csv` — snapshot-by-snapshot temporal trajectories across all saved time steps
 - `<run>_case.json` — exact serialized MFC 5.0 case dictionary used for that run
 - `<run>_step15.png` / `<run>_step20.png` — extracted 2D pressure, liquid-fraction, and vapor-fraction contour panels
